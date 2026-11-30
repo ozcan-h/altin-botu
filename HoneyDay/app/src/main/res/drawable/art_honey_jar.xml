@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="160dp"
+    android:viewportWidth="160" android:viewportHeight="160">
+    <!-- gölge -->
+    <path android:fillColor="#1F594735" android:pathData="M30,146 a50,8 0 1,0 100,0 a50,8 0 1,0 -100,0z"/>
+    <!-- kavanoz gövdesi -->
+    <path android:fillColor="#F7C95C" android:pathData="M40,52 C30,64 28,88 30,110 C32,132 50,144 80,144 C110,144 128,132 130,110 C132,88 130,64 120,52 Z"/>
+    <path android:fillColor="#E9AE3C" android:pathData="M40,52 C34,60 31,72 30,84 C52,92 108,92 130,84 C129,72 126,60 120,52 Z"/>
+    <!-- parlama -->
+    <path android:fillColor="#66FFFFFF" android:pathData="M46,74 C42,88 42,104 46,120 C48,126 54,126 54,118 C52,104 52,90 56,76 C58,70 48,68 46,74 Z"/>
+    <!-- akan bal -->
+    <path android:fillColor="#E9AE3C" android:pathData="M60,52 L60,70 C60,76 68,76 68,70 L68,60 C68,56 74,56 74,60 L74,80 C74,86 82,86 82,80 L82,52 Z"/>
+    <!-- kapak bezi -->
+    <path android:fillColor="#B88A5A" android:pathData="M34,40 L126,40 C130,40 132,44 130,48 L124,56 L36,56 L30,48 C28,44 30,40 34,40 Z"/>
+    <path android:fillColor="#8E6640" android:pathData="M36,56 L124,56 L122,60 L38,60 Z"/>
+    <!-- kurdele -->
+    <path android:fillColor="#E7A69A" android:pathData="M100,50 C110,44 118,48 114,56 C112,60 104,58 100,54 C96,58 88,60 86,56 C82,48 90,44 100,50 Z"/>
+    <!-- etiket -->
+    <path android:fillColor="#FFF8EA" android:pathData="M56,96 L104,96 C108,96 110,98 110,102 L110,122 C110,126 108,128 104,128 L56,128 C52,128 50,126 50,122 L50,102 C50,98 52,96 56,96 Z"/>
+    <!-- etiket üzerinde kalp -->
+    <path android:fillColor="#E7A69A" android:pathData="M80,122 C70,114 66,110 66,105 C66,101 69,99 72,99 C75,99 78,101 80,104 C82,101 85,99 88,99 C91,99 94,101 94,105 C94,110 90,114 80,122 Z"/>
+</vector>

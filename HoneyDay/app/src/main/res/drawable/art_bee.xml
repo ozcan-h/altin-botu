@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <!-- kanatlar -->
+    <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="2"
+        android:pathData="M40,38 C28,20 14,26 18,38 C21,46 32,46 40,42 Z"/>
+    <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="2"
+        android:pathData="M52,38 C60,18 78,22 76,34 C75,44 62,46 52,42 Z"/>
+    <!-- gövde -->
+    <path android:fillColor="#F3D58A" android:strokeColor="#594735" android:strokeWidth="2"
+        android:pathData="M20,58 C20,46 34,40 48,40 C64,40 78,48 78,58 C78,68 64,76 48,76 C34,76 20,70 20,58 Z"/>
+    <!-- çizgiler -->
+    <path android:fillColor="#594735" android:pathData="M42,41 L50,41 L50,75 L42,75 Z"/>
+    <path android:fillColor="#594735" android:pathData="M58,43 L64,45 L64,72 L58,74 Z"/>
+    <!-- iğne -->
+    <path android:fillColor="#594735" android:pathData="M78,56 L88,58 L78,61 Z"/>
+    <!-- göz ve yanak -->
+    <path android:fillColor="#594735" android:pathData="M28,54 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0z"/>
+    <path android:fillColor="#E7A69A" android:pathData="M24,62 a3,2 0 1,0 6,0 a3,2 0 1,0 -6,0z"/>
+    <!-- anten -->
+    <path android:strokeColor="#594735" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M30,44 C26,34 22,32 18,32"/>
+</vector>
