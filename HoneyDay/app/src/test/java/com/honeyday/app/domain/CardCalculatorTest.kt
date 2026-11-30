@@ -83,3 +83,56 @@ class CardCalculatorTest {
         assertEquals(tl(1_300), CardCalculator.debtAsOf(c, txs, pays, d("2026-11-30")))
     }
 }
+
+class CardInstallmentTest {
+    private fun inst(id: Long, total: Long, date: String, n: Int) = CardTransactionEntity(id, 1, "T$id", total, d(date), CardTxType.PURCHASE, 10, installments = n)
+
+    @Test fun `taksit tutarlari kurus artigi ilk taksite eklenerek bolunur`() {
+        assertEquals(listOf(33_334L, 33_333L, 33_333L), CardCalculator.installmentAmounts(100_000, 3))
+        assertEquals(100_000L, CardCalculator.installmentAmounts(100_000, 7).sum())
+        assertEquals(listOf(500L), CardCalculator.installmentAmounts(500, 1))
+    }
+
+    @Test fun `taksitler alisveristen sonraki ilk ekstreden baslar`() {
+        val c = card(statementDay = 20)
+        // Ekstre gününden önce: aynı ayın ekstresine
+        assertEquals(listOf(d("2026-11-20"), d("2026-12-20"), d("2027-01-20")), CardCalculator.schedule(c, inst(1, tl(3_000), "2026-11-10", 3)).map { it.first })
+        // Ekstre günü: o günün ekstresine
+        assertEquals(d("2026-11-20"), CardCalculator.schedule(c, inst(1, tl(3_000), "2026-11-20", 3)).first().first)
+        // Ekstre gününden sonra: sonraki ayın ekstresine
+        assertEquals(d("2026-12-20"), CardCalculator.schedule(c, inst(1, tl(3_000), "2026-11-21", 3)).first().first)
+        // Ay sonu ekstresi kısa aylarda son güne çekilir ve kaymaz
+        val endOfMonth = card(statementDay = 31)
+        assertEquals(listOf(d("2027-01-31"), d("2027-02-28"), d("2027-03-31")), CardCalculator.schedule(endOfMonth, inst(1, tl(300), "2027-01-15", 3)).map { it.first })
+    }
+
+    @Test fun `taksitli harcama limitten tamamen dusulur ama ekstreye yalnizca taksit gelir`() {
+        val c = card(limit = tl(50_000), statementDay = 20, dueDay = 30, minPct = 20)
+        val s = CardCalculator.summarize(c, listOf(inst(1, tl(12_000), "2026-11-10", 6)), emptyList(), d("2026-11-25"))
+        assertEquals(tl(12_000), s.currentDebt)
+        assertEquals(tl(38_000), s.availableLimit)
+        assertEquals(tl(2_000), s.statementBalance)          // yalnızca 1. taksit
+        assertEquals(tl(2_000), s.remainingStatementDebt)
+        assertEquals(tl(400), s.minimumPayment)
+        assertEquals(tl(10_000), s.futureInstallments)
+        assertEquals(d("2026-11-30"), s.dueDate)
+        // Ödeme sonrası; sonraki ekstrede 2. taksit gelir
+        val paid = listOf(CardPaymentEntity(1, 1, 1, tl(2_000), d("2026-11-28")))
+        val next = CardCalculator.summarize(c, listOf(inst(1, tl(12_000), "2026-11-10", 6)), paid, d("2026-12-21"))
+        assertEquals(tl(2_000), next.remainingStatementDebt)
+        assertEquals(tl(10_000), next.currentDebt)
+        assertEquals(tl(8_000), next.futureInstallments)
+    }
+
+    @Test fun `gider hesabinda taksitler ekstre aylarina dagitilir ve toplam bir kez sayilir`() {
+        val c = card(statementDay = 20)
+        val txs = listOf(inst(1, tl(9_000), "2026-11-10", 3), CardTransactionEntity(2, 1, "Tek", tl(500), d("2026-11-12"), CardTxType.PURCHASE, 10))
+        val postings = CardCalculator.expandForAccounting(listOf(c), txs)
+        assertEquals(4, postings.size)
+        assertEquals(tl(9_500), postings.sumOf { it.amount })
+        val nov = FinanceCalculator.monthTotals(emptyList(), postings, d("2026-11-01"), d("2026-11-30"))
+        val dec = FinanceCalculator.monthTotals(emptyList(), postings, d("2026-12-01"), d("2026-12-31"))
+        assertEquals(tl(3_500), nov.expense)
+        assertEquals(tl(3_000), dec.expense)
+    }
+}

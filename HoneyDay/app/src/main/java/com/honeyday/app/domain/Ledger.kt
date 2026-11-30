@@ -54,12 +54,24 @@ object Ledger {
             }
         }
         s.cardTransactions.forEach { c ->
-            val card = s.cardById[c.cardId]?.cardName ?: "Kart"
+            val cardEntity = s.cardById[c.cardId]
+            val card = cardEntity?.cardName ?: "Kart"
             val purchase = c.type == CardTxType.PURCHASE
-            out += LedgerEntry(
-                "c${c.id}", if (purchase) EntryKind.CARD_PURCHASE else EntryKind.CARD_REFUND, c.id, c.cardId, c.title,
-                "${s.categoryName(c.categoryId)} • 💳 $card", if (purchase) -c.amount else c.amount, c.date, c.categoryId, false, c.createdAt,
-            )
+            if (purchase && c.installments > 1 && cardEntity != null) {
+                // Taksitli alışveriş: alışveriş gününde bilgi satırı, her ekstrede bir taksit (gider)
+                val plan = CardCalculator.schedule(cardEntity, c)
+                out += LedgerEntry("c${c.id}", EntryKind.CARD_PURCHASE, c.id, c.cardId, "${c.title} - taksitli alışveriş",
+                    "${c.installments} taksit × ${com.honeyday.app.core.Money.format(plan.last().second)} • 💳 $card", c.amount, c.date, c.categoryId, true, c.createdAt)
+                plan.forEachIndexed { k, (d, a) ->
+                    out += LedgerEntry("c${c.id}_$k", EntryKind.CARD_PURCHASE, c.id, c.cardId, "${c.title} (${k + 1}/${c.installments}. taksit)",
+                        "${s.categoryName(c.categoryId)} • 💳 $card ekstresi", -a, d, c.categoryId, false, c.createdAt + k + 1)
+                }
+            } else {
+                out += LedgerEntry(
+                    "c${c.id}", if (purchase) EntryKind.CARD_PURCHASE else EntryKind.CARD_REFUND, c.id, c.cardId, c.title,
+                    "${s.categoryName(c.categoryId)} • 💳 $card", if (purchase) -c.amount else c.amount, c.date, c.categoryId, false, c.createdAt,
+                )
+            }
         }
         s.cardPayments.forEach { p ->
             val card = s.cardById[p.cardId]?.cardName ?: "Kart"

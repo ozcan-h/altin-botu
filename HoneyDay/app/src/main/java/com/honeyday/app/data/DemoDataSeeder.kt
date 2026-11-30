@@ -53,6 +53,7 @@ class DemoDataSeeder @Inject constructor(private val repo: FinanceRepository) {
         repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "Online alışveriş", amount = tl(2_450), date = m.plusDays(3), type = CardTxType.PURCHASE, categoryId = C.SHOPPING))
         repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "İade - ayakkabı", amount = tl(600), date = m.plusDays(5), type = CardTxType.REFUND, categoryId = C.SHOPPING))
         repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "Sinema", amount = tl(420), date = m.plusDays(8), type = CardTxType.PURCHASE, categoryId = C.ENTERTAINMENT))
+        repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "Yeni telefon", amount = tl(18_000), date = m.minusMonths(1).plusDays(15), type = CardTxType.PURCHASE, categoryId = C.SHOPPING, installments = 6))
         repo.payCard(CardPaymentEntity(cardId = card, accountId = ziraat, amount = tl(3_200), date = m.minusMonths(1).plusDays(28)))
 
         val debt = repo.saveDebt(DebtEntity(creditor = "Annem", amount = tl(10_000), date = m.minusMonths(1), dueDate = today.plusDays(20), categoryId = C.DEBT_FAMILY, description = "Telefon için"), createReminder = true)

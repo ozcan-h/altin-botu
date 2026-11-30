@@ -182,6 +182,9 @@ data class CardTransactionEntity(
     val categoryId: Long?,
     val description: String = "",
     val createdAt: Long = System.currentTimeMillis(),
+    /** Taksit sayısı (1 = tek çekim). [amount] her zaman toplam tutardır. */
+    @androidx.room.ColumnInfo(defaultValue = "1")
+    val installments: Int = 1,
 )
 
 @Serializable

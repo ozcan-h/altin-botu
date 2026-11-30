@@ -65,7 +65,7 @@ fun BudgetScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val month = YearMonth.parse(monthStr)
     var editing by remember { mutableStateOf<Pair<CategoryEntity?, BudgetEntity?>?>(null) }
     var deleting by remember { mutableStateOf<BudgetEntity?>(null) }
-    val spending = remember(s, monthStr) { FinanceCalculator.expenseByCategory(s.transactions, s.cardTransactions, month.atDay(1), month.atEndOfMonth()) }
+    val spending = remember(s, monthStr) { FinanceCalculator.expenseByCategory(s.transactions, s.cardPostings, month.atDay(1), month.atEndOfMonth()) }
     val statuses = remember(s, spending) { BudgetCalculator.statuses(s.budgets, s.categories, spending) }
     val totalLimit = statuses.sumOf { it.limit }
     val totalSpent = statuses.sumOf { it.spent }

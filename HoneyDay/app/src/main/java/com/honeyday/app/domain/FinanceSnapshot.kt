@@ -54,6 +54,9 @@ data class FinanceSnapshot(
     val receivableSummaries: List<ReceivableSummary> by lazy {
         FinanceCalculator.receivableSummaries(receivables, collections)
     }
+    /** Gelir/gider hesapları için taksitlere açılmış kart işlemleri. */
+    val cardPostings: List<CardTransactionEntity> by lazy { CardCalculator.expandForAccounting(cards, cardTransactions) }
+
     val goalProgress: List<GoalProgress> by lazy { SavingsCalculator.progress(goals, savingsTransactions) }
 
     private val cardCache = HashMap<LocalDate, List<CardSummary>>()

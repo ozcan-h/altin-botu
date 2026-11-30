@@ -133,5 +133,7 @@ class ScreenRenderTest {
         )
     }
 
+    @Test fun installmentForm() = render("17_taksitli_harcama") { com.honeyday.app.ui.screens.cards.CardTransactionEditScreen(rememberNavController(), 1, 5, "PURCHASE", financeVm()) }
+
     @Test fun more() = render("14_menu") { MoreScreen(rememberNavController(), financeVm()) }
 }

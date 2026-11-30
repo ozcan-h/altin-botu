@@ -137,6 +137,23 @@ class RepositoryIntegrationTest {
         assertEquals(tl(30_000), CardCalculator.summarize(after.cards.single(), after.cardTransactions, after.cardPayments, today).availableLimit)
     }
 
+    @Test fun `taksitli kart harcamasi ekstreye taksit taksit gelir ve gider bir kez sayilir`() = runBlocking {
+        val card = repo.saveCard(CreditCardEntity(bankName = "QNB", cardName = "Bonus", limit = tl(50_000), statementDay = 20, dueDay = 30, createdAt = today))
+        repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "Telefon", amount = tl(12_000), date = today, type = CardTxType.PURCHASE,
+            categoryId = DefaultCategories.SHOPPING, installments = 6))
+        val s = snapshot()
+        val sm = s.cardSummaries(today).single()
+        assertEquals(tl(12_000), sm.currentDebt)
+        assertEquals(tl(38_000), sm.availableLimit)
+        assertEquals(6, s.cardPostings.size)
+        assertEquals(tl(12_000), s.cardPostings.sumOf { it.amount })
+        val ledger = com.honeyday.app.domain.Ledger.all(s)
+        assertEquals(tl(12_000), -ledger.filter { !it.neutral && it.kind == com.honeyday.app.domain.EntryKind.CARD_PURCHASE }.sumOf { it.amount })
+        try { repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "x", amount = tl(100), date = today, type = CardTxType.PURCHASE, categoryId = null, installments = 37)); fail() } catch (e: FinanceException) {}
+        val refundId = repo.saveCardTransaction(CardTransactionEntity(cardId = card, title = "İade", amount = tl(100), date = today, type = CardTxType.REFUND, categoryId = null, installments = 4))
+        assertEquals(1, db.cardDao().getTransaction(refundId)!!.installments)
+    }
+
     @Test fun `kismi borc odemesi, fazla odeme engeli ve hatirlaticinin kapanmasi`() = runBlocking {
         val acc = newAccount(tl(10_000))
         val debtId = repo.saveDebt(DebtEntity(creditor = "Annem", amount = tl(10_000), date = today, dueDate = today.plusDays(10)), createReminder = true)

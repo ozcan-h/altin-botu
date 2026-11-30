@@ -20,8 +20,8 @@ Ekran görüntüleri, demo verisiyle `ScreenRenderTest` (Robolectric) tarafında
 ## 1. Kurulum
 
 ### Hazır APK
-`dist/HoneyDay-1.1.0.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
-Telefona kopyalayıp "bilinmeyen kaynaklardan yükleme" iznini vererek kurabilirsiniz. 1.0.0 kuruluysa üzerine güncelleme olarak kurulur, veriler korunur.
+`dist/HoneyDay-1.2.0.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
+Telefona kopyalayıp "bilinmeyen kaynaklardan yükleme" iznini vererek kurabilirsiniz. Önceki sürüm kuruluysa üzerine güncelleme olarak kurulur, veriler korunur.
 
 > APK, projedeki sabit `keystore/debug.keystore` anahtarıyla imzalanır; böylece her yeni sürüm öncekinin üzerine kurulabilir.
 > Uygulamayı başkalarıyla dağıtacaksanız kendi gizli anahtarınızı oluşturun. İmza anahtarı değişirse uygulama güncelleme
@@ -64,6 +64,19 @@ Açılış bakiyeleri, transferler, kart/borç ödemeleri ve birikimler gelir/gi
 ### Kredi kartı ödemesi
 Ödeme ekranında **istenen herhangi bir tutar** yazılabilir. "Dönem borcu", "Asgari" ve "Tüm borç" çipleri yalnızca tutar
 alanını dolduran kısayollardır. Borçtan fazla ödenirse fark karta alacak bakiyesi olarak kalır.
+
+### Taksitli kart harcaması
+Harcama eklerken **Tek çekim** veya **Taksitli** seçilir; taksitlide taksit sayısı (2–36) ve **toplam ödenecek tutar** girilir.
+- Toplam tutar alışveriş anında kullanılabilir limitten düşer.
+- Taksitler alışverişten sonraki ilk ekstre kesim tarihinden başlayarak her ekstreye bir taksit olarak eklenir
+  (kuruş artığı ilk taksite). Dönem borcu ve asgari ödeme yalnızca ekstreye gelmiş taksitlerle hesaplanır.
+- Gider ve bütçe hesaplarında her taksit ekstreye geldiği ayın gideridir; toplam tutar ikinci kez sayılmaz.
+- Kart detayında "Gelecek ekstrelere kalan taksitler" ve her alışverişin kaç taksitinin ekstreye geldiği görünür.
+
+### Kart ekstresi uyarıları
+- Ekstre kesim gününde bildirim: dönem borcu, asgari ödeme ve son ödeme tarihi.
+- Dönem borcu ödenene kadar ana sayfada kapatılamayan uyarı kartı (son 2 gün ve gecikmede kırmızı).
+- Son ödeme tarihinden 3 gün önce, son gün ve gecikince bildirim.
 
 ## 2. Mimari
 
@@ -117,7 +130,8 @@ categories, special_dates`
   - `transactions.recurringPaymentId`: `SET NULL` (plan silinse de gerçekleşmiş ödemeler korunur).
   - `budgets.categoryId` benzersiz: kategori başına tek aylık bütçe.
 - **Transaction:** çok adımlı her işlem (`withTransaction`) atomiktir: düzenli ödeme "Ödendi", borcun son ödemesi + hatırlatıcı kapatma, yedekten geri yükleme, tamamlanan tekrarlayan hatırlatıcının geçmişe kopyalanması vb.
-- **Migration:** `exportSchema = true`, şema JSON'u `app/schemas/` altında. Yeni sürümlerde `HoneyDayDatabase.MIGRATIONS` dizisine `Migration` eklenir; veri silen (destructive) geçiş **kullanılmaz**.
+- **Migration:** `exportSchema = true`, şema JSON'ları `app/schemas/` altında. Veri silen (destructive) geçiş **kullanılmaz**.
+  v1 → v2: `card_transactions.installments` sütunu eklendi (mevcut harcamalar tek çekim); `MigrationTest` ile doğrulanır.
 - **Şifreleme:** veritabanı SQLCipher ile şifrelenir; rastgele 32 baytlık parola Android Keystore'daki AES-GCM anahtarıyla sarılarak saklanır.
 
 ---
@@ -205,21 +219,23 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 
 ## 7. Test sonuçları
 
-`./gradlew testDebugUnitTest` — **82 test, 82 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
+`./gradlew testDebugUnitTest` — **89 test, 89 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
 
 | Test sınıfı | Test | Kapsam |
 |---|---|---|
 | MoneyTest | 4 | TL biçimlendirme, girdi ayrıştırma, geçersiz girdiler, yüzdeler |
 | RecurrenceTest | 6 | Aylık/yıllık/haftalık/günlük/özel aralık tekrarları, ay sonu ve artık yıl |
 | FinanceCalculatorTest | 8 | Hesap bakiyesi, transfer, kısmi borç, toplam borç/alacak, net varlık, kart giderleri, borç/alacak değişimi |
+| CardInstallmentTest | 4 | Taksit bölme, ekstre tarihleri, limit/dönem borcu/gelecek taksitler, giderin aylara dağılımı |
+| MigrationTest | 1 | v1 veritabanının v2'ye veri kaybı olmadan taşınması |
 | CardCalculatorTest | 7 | Ekstre/son ödeme tarihleri, harcama, iade, ödeme, dönem borcu, asgari ödeme, fazla ödeme |
 | BudgetSavingsTest | 4 | Bütçe seviyeleri ve durumları, birikim ilerlemesi, çekim sınırı |
 | ReminderAndRecurringTest | 12 | Alarm zamanı, çift bildirim engeli, tamamlanan tekrar, tekrarlayan ödeme tarihleri ve bitiş |
 | SecurityTest | 5 | PIN hash, AES-GCM, şifreli/şifresiz yedek kodlama, geçersiz dosya |
 | LedgerTest | 4 | İşlem listesinde açılış bakiyeleri, borç/alacak ve birikim kayıtları; alt menü sekme ayarları |
 | CardPaymentDialogTest | 3 | Kart ödemesinde serbest tutar, asgari kısayolu, boş tutar engeli |
-| RepositoryIntegrationTest | 14 | Gerçek Room SQL'i ile: transfer, kart ödemesi çift sayımı, kısmi ödeme/tahsilat, FK kısıtları, düzenli ödeme, hatırlatıcı geçmişi, yedek/geri yükleme |
-| ScreenRenderTest | 15 | 15 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
+| RepositoryIntegrationTest | 15 | Gerçek Room SQL'i ile: transfer, kart ödemesi çift sayımı, kısmi ödeme/tahsilat, FK kısıtları, düzenli ödeme, hatırlatıcı geçmişi, yedek/geri yükleme |
+| ScreenRenderTest | 16 | 16 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
 
 Kısıtlı ağlarda Robolectric'in Android jar'larını farklı bir Maven aynasından indirmesi için:
 `./gradlew testDebugUnitTest -ProbolectricRepoUrl=https://maven-central.storage-download.googleapis.com/maven2`
@@ -244,4 +260,4 @@ Kısıtlı ağlarda Robolectric'in Android jar'larını farklı bir Maven aynas�
   Doğrulama; derleme, R8 release derlemesi, JVM/Robolectric testleri ve Robolectric üzerinde ekran çizimleriyle yapıldı.
   AlarmManager, bildirimler, biyometrik doğrulama, SQLCipher ve dosya seçici gibi cihaza bağlı akışları ilk kurulumda elle denemeniz önerilir.
 - Xiaomi/Huawei gibi bazı üreticiler arka plan işlerini agresif kısıtlayabilir; uygulamayı pil kısıtlamasından muaf tutun.
-- Taksitli kart harcaması ve çoklu para birimi ilk sürümde yoktur.
+- Çoklu para birimi yoktur. Bildirimler WorkManager ile günde birkaç kez kontrol edildiğinden ekstre günü bildirimi gün içinde değişken bir saatte gelir.

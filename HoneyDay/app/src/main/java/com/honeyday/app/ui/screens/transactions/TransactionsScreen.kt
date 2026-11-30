@@ -82,7 +82,7 @@ fun TransactionsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel(
             (categoryId == null || e.categoryId == categoryId) &&
             (query.isBlank() || e.title.contains(query, true) || e.subtitle.contains(query, true))
     }
-    val totals = remember(s, monthStr) { FinanceCalculator.monthTotals(s.transactions, s.cardTransactions, start, end) }
+    val totals = remember(s, monthStr) { FinanceCalculator.monthTotals(s.transactions, s.cardPostings, start, end) }
     val categories: List<CategoryEntity?> = listOf(null) + s.categories.filter { it.kind != com.honeyday.app.data.db.CategoryKind.DEBT }
 
     Scaffold(

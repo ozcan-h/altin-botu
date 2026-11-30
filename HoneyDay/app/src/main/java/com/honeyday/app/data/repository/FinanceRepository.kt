@@ -7,6 +7,7 @@ import com.honeyday.app.data.db.AccountEntity
 import com.honeyday.app.data.db.BudgetEntity
 import com.honeyday.app.data.db.CardPaymentEntity
 import com.honeyday.app.data.db.CardTransactionEntity
+import com.honeyday.app.data.db.CardTxType
 import com.honeyday.app.data.db.CategoryEntity
 import com.honeyday.app.data.db.CategoryKind
 import com.honeyday.app.data.db.CreditCardEntity
@@ -39,6 +40,8 @@ class FinanceRepository @Inject constructor(
     private val db: HoneyDayDatabase,
     private val scheduler: ReminderScheduler,
 ) {
+    companion object { const val MAX_INSTALLMENTS = 36 }
+
     private val accounts = db.accountDao()
     private val categories = db.categoryDao()
     private val transactions = db.transactionDao()
@@ -237,7 +240,9 @@ class FinanceRepository @Inject constructor(
         require(t.title.isNotBlank()) { "Açıklama / işlem adı boş olamaz" }
         require(t.amount > 0) { "Tutar sıfırdan büyük olmalı" }
         require(cards.getById(t.cardId) != null) { "Kart bulunamadı" }
-        val fixed = t.copy(title = t.title.trim())
+        require(t.installments in 1..MAX_INSTALLMENTS) { "Taksit sayısı 1-$MAX_INSTALLMENTS arasında olmalı" }
+        require(t.installments == 1 || t.amount >= t.installments) { "Tutar taksit sayısından küçük olamaz" }
+        val fixed = t.copy(title = t.title.trim(), installments = if (t.type == CardTxType.REFUND) 1 else t.installments)
         return if (t.id == 0L) cards.insertTransaction(fixed) else { cards.updateTransaction(fixed); t.id }
     }
 

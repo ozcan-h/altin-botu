@@ -83,6 +83,10 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
         item { Greeting(state) }
         item { QuickActions(nav) }
 
+        state.cardAlerts.forEach { c ->
+            item(key = "card_alert_${c.card.id}") { CardStatementAlert(c) { nav.navigate(Routes.cardDetail(c.card.id)) } }
+        }
+
         if (state.showBackupWarning) item {
             InfoBanner(
                 "Verilerin yalnızca bu cihazda. Uygulama silinirse kaybolur; son 30 günde yedek almadın.",
@@ -295,5 +299,39 @@ fun openEvent(nav: NavController, e: CalendarEvent) {
         EventKind.DEBT_DUE -> nav.navigate(Routes.debtDetail(e.refId))
         EventKind.RECEIVABLE_DUE -> nav.navigate(Routes.receivableDetail(e.refId))
         EventKind.SPECIAL_DATE -> nav.navigate(Routes.SPECIAL_DATES)
+    }
+}
+
+
+/** Ekstresi kesilen kart için, dönem borcu ödenene kadar kapatılamayan uyarı kartı. */
+@Composable
+private fun CardStatementAlert(c: com.honeyday.app.domain.CardSummary, onPay: () -> Unit) {
+    val today = DateUtils.today()
+    val overdue = c.dueDate.isBefore(today)
+    val days = java.time.temporal.ChronoUnit.DAYS.between(today, c.dueDate)
+    HoneyCard(onClick = onPay, color = if (overdue || days <= 2) HoneyColors.Negative.copy(alpha = 0.45f) else HoneyColors.HoneyLight) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EmojiBadge(if (overdue) "⚠️" else "💳", if (overdue) HoneyColors.Negative else HoneyColors.Honey)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (overdue) "${c.card.cardName}: son ödeme tarihi geçti!" else "${c.card.cardName} ekstresi kesildi",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (overdue) HoneyColors.NegativeDark else HoneyColors.Text,
+                )
+                Text(
+                    "Dönem borcu ${Money.format(c.remainingStatementDebt)} • Asgari ${Money.format(c.minimumPayment)}\n" +
+                        "Son ödeme: ${DateUtils.formatDate(c.dueDate)} (" + when {
+                            overdue -> "${-days} gün gecikti"
+                            days == 0L -> "bugün"
+                            else -> "$days gün kaldı"
+                        } + ")",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            androidx.compose.material3.TextButton(onClick = onPay) {
+                Text("Öde", color = HoneyColors.BrownDark, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }

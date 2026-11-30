@@ -108,6 +108,24 @@ class DailyCheckWorker @AssistedInject constructor(
         val pays = cardDao.getAllPayments()
         cardDao.getAll().filter { !it.isArchived }.forEach { card ->
             val s = CardCalculator.summarize(card, txs, pays, today)
+            // Ekstre kesim günü bildirimi
+            if (s.remainingStatementDebt > 0 && s.lastStatementDate == today) once("card_stmt_${card.id}_${s.lastStatementDate}") {
+                NotificationHelper.show(
+                    ctx, NotificationHelper.cardId(card.id) + 50_000, NotificationHelper.CHANNEL_PAYMENTS,
+                    "💳 ${card.cardName} ekstresi kesildi",
+                    "Dönem borcu: ${Money.format(s.remainingStatementDebt)} • Asgari: ${Money.format(s.minimumPayment)} • Son ödeme: ${DateUtils.formatShort(s.dueDate)}",
+                    route = "card_detail/${card.id}",
+                )
+            }
+            // Son ödeme tarihi geçtiyse bir kez uyar
+            if (s.remainingStatementDebt > 0 && s.dueDate.isBefore(today)) once("card_overdue_${card.id}_${s.dueDate}") {
+                NotificationHelper.show(
+                    ctx, NotificationHelper.cardId(card.id), NotificationHelper.CHANNEL_PAYMENTS,
+                    "⚠️ ${card.cardName} son ödeme tarihi geçti",
+                    "Ödenmemiş dönem borcu: ${Money.format(s.remainingStatementDebt)}. Gecikme faizi oluşmaması için ödemeyi kaydet.",
+                    route = "card_detail/${card.id}",
+                )
+            }
             if (s.remainingStatementDebt > 0) {
                 val days = ChronoUnit.DAYS.between(today, s.dueDate)
                 val stage = when { days == 0L -> "d0"; days in 1..3 -> "d3"; else -> null }
@@ -163,7 +181,7 @@ class DailyCheckWorker @AssistedInject constructor(
         // 6) Bütçe uyarıları (bu ay)
         val ym = YearMonth.from(today)
         val spending = FinanceCalculator.expenseByCategory(
-            db.transactionDao().getBetween(ym.atDay(1), ym.atEndOfMonth()), txs, ym.atDay(1), ym.atEndOfMonth(),
+            db.transactionDao().getBetween(ym.atDay(1), ym.atEndOfMonth()), CardCalculator.expandForAccounting(cardDao.getAll(), txs), ym.atDay(1), ym.atEndOfMonth(),
         )
         BudgetCalculator.statuses(db.budgetDao().getAll(), db.categoryDao().getAll(), spending).forEach { b ->
             if (b.level != BudgetLevel.OK) once("budget_${b.budget.categoryId}_${ym}_${b.level}") {

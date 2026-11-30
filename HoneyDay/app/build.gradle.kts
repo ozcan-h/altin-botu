@@ -15,8 +15,8 @@ android {
         applicationId = "com.honeyday.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // SQLCipher native kütüphaneleri: telefonlar (arm) + emülatör (x86_64)
@@ -61,6 +61,8 @@ android {
             isReturnDefaultValues = true
         }
     }
+    // Room migration testleri (Robolectric) şema JSON'larını debug varlıklarından okur; release APK'ya girmez
+    sourceSets["debug"].assets.srcDir("$projectDir/schemas")
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
@@ -124,6 +126,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
 }

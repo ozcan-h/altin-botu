@@ -42,6 +42,8 @@ data class HomeState(
     val budgetAlerts: List<BudgetStatus> = emptyList(),
     val showBackupWarning: Boolean = false,
     val headerImageVersion: Long? = null,
+    /** Ekstresi kesilmiş ve dönem borcu henüz ödenmemiş kartlar (ödenene kadar ana sayfada uyarı). */
+    val cardAlerts: List<com.honeyday.app.domain.CardSummary> = emptyList(),
 )
 
 @HiltViewModel
@@ -55,7 +57,7 @@ class HomeViewModel @Inject constructor(
         val ym = YearMonth.from(today)
         val start = ym.atDay(1)
         val end = ym.atEndOfMonth()
-        val spending = FinanceCalculator.expenseByCategory(s.transactions, s.cardTransactions, start, end)
+        val spending = FinanceCalculator.expenseByCategory(s.transactions, s.cardPostings, start, end)
         val now = System.currentTimeMillis()
         val lastBackup = settings.lastBackupAt
         val dismissed = settings.backupWarningDismissedAt
@@ -66,7 +68,7 @@ class HomeViewModel @Inject constructor(
             userName = settings.userName,
             snapshot = s,
             netWorth = s.netWorth(today),
-            month = FinanceCalculator.monthTotals(s.transactions, s.cardTransactions, start, end),
+            month = FinanceCalculator.monthTotals(s.transactions, s.cardPostings, start, end),
             upcomingPayments = CalendarLogic.upcomingPayments(s, today).take(6),
             upcomingReminders = CalendarLogic.upcomingReminders(s, today).take(5),
             recent = Ledger.all(s).take(6),
@@ -74,6 +76,7 @@ class HomeViewModel @Inject constructor(
             budgetAlerts = BudgetCalculator.statuses(s.budgets, s.categories, spending).filter { it.level != BudgetLevel.OK },
             showBackupWarning = !s.isEmpty && backupOld && !dismissedRecently,
             headerImageVersion = settings.headerImageVersion,
+            cardAlerts = s.cardSummaries(today).filter { !it.card.isArchived && it.remainingStatementDebt > 0 }.sortedBy { it.dueDate },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
 

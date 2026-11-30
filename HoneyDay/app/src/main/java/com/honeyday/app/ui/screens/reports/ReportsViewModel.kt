@@ -49,17 +49,17 @@ class ReportsViewModel @Inject constructor(snapshots: SnapshotRepository) : Base
         val start = ym.atDay(1)
         val end = ym.atEndOfMonth()
         val prev = ym.minusMonths(1)
-        val totals = FinanceCalculator.monthTotals(s.transactions, s.cardTransactions, start, end)
-        val previous = FinanceCalculator.monthTotals(s.transactions, s.cardTransactions, prev.atDay(1), prev.atEndOfMonth())
-        val cats = FinanceCalculator.expenseByCategory(s.transactions, s.cardTransactions, start, end)
-        val prevCats = FinanceCalculator.expenseByCategory(s.transactions, s.cardTransactions, prev.atDay(1), prev.atEndOfMonth())
+        val totals = FinanceCalculator.monthTotals(s.transactions, s.cardPostings, start, end)
+        val previous = FinanceCalculator.monthTotals(s.transactions, s.cardPostings, prev.atDay(1), prev.atEndOfMonth())
+        val cats = FinanceCalculator.expenseByCategory(s.transactions, s.cardPostings, start, end)
+        val prevCats = FinanceCalculator.expenseByCategory(s.transactions, s.cardPostings, prev.atDay(1), prev.atEndOfMonth())
         val slices = (cats.keys + prevCats.keys).distinct().map { id ->
             val c = id?.let { s.categoryById[it] }
             CategorySlice(id, c?.name ?: "Kategorisiz", c?.iconKey, (cats[id] ?: 0L).coerceAtLeast(0), (prevCats[id] ?: 0L).coerceAtLeast(0))
         }.filter { it.amount > 0 || it.previous > 0 }.sortedByDescending { it.amount }
         val history = (5 downTo 0).map { back ->
             val m = ym.minusMonths(back.toLong())
-            m to FinanceCalculator.monthTotals(s.transactions, s.cardTransactions, m.atDay(1), m.atEndOfMonth())
+            m to FinanceCalculator.monthTotals(s.transactions, s.cardPostings, m.atDay(1), m.atEndOfMonth())
         }
         val activeCards = s.cards.filter { !it.isArchived }
         val cardUsed = activeCards.sumOf { CardCalculator.debtAsOf(it, s.cardTransactions.filter { t -> t.cardId == it.id },

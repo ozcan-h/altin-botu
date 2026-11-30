@@ -292,6 +292,7 @@ fun CardDetailScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltVi
                     LabelValue("Son ödeme tarihi", DateUtils.formatDate(sm.dueDate) + DateUtils.relativeDay(sm.dueDate).let { r -> if (r == DateUtils.formatShort(sm.dueDate)) "" else " ($r)" })
                     LabelValue("Sonraki ekstre", DateUtils.formatDate(sm.nextStatementDate))
                     LabelValue("Kullanılan limit", Money.format(sm.usedLimit))
+                    if (sm.futureInstallments > 0) LabelValue("Gelecek ekstrelere kalan taksitler", Money.format(sm.futureInstallments))
                     LabelValue("Kullanılabilir limit", Money.format(sm.availableLimit))
                     if (sm.currentDebt < 0) Text("Karta fazla ödeme yapılmış: ${Money.format(-sm.currentDebt)} alacak bakiyesi.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -309,9 +310,14 @@ fun CardDetailScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltVi
                     if (sm.transactions.isEmpty()) Text("Henüz harcama yok.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
                     sm.transactions.forEach { t ->
                         val purchase = t.type == CardTxType.PURCHASE
+                        val info = if (purchase && t.installments > 1) {
+                            val plan = com.honeyday.app.domain.CardCalculator.schedule(sm.card, t)
+                            val posted = plan.count { !it.first.isAfter(today) }
+                            " • ${t.installments} taksit × ${Money.format(plan.last().second)} • $posted/${t.installments} ekstreye geldi"
+                        } else if (purchase) "" else " • İade"
                         LedgerRow(
                             LedgerEntry("c${t.id}", if (purchase) EntryKind.CARD_PURCHASE else EntryKind.CARD_REFUND, t.id, id, t.title,
-                                s.categoryName(t.categoryId) + if (purchase) "" else " • İade", if (purchase) -t.amount else t.amount, t.date, t.categoryId, false, t.createdAt),
+                                s.categoryName(t.categoryId) + info, if (purchase) -t.amount else t.amount, t.date, t.categoryId, false, t.createdAt),
                             s, onClick = { nav.navigate(Routes.cardTxEdit(id, t.id)) },
                         )
                     }
@@ -368,6 +374,7 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedCard by rememberSaveable { mutableStateOf(cardId) }
     var description by rememberSaveable { mutableStateOf("") }
+    var installments by rememberSaveable { mutableStateOf(1) }
     var loaded by rememberSaveable { mutableStateOf(id == 0L) }
     var errors by remember { mutableStateOf(mapOf<String, String>()) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -377,7 +384,7 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
         original = t
         if (!loaded && t != null) {
             type = t.type; title = t.title; amount = Money.toInput(t.amount); dateDay = t.date.toEpochDay()
-            categoryId = t.categoryId; selectedCard = t.cardId; description = t.description; loaded = true
+            categoryId = t.categoryId; selectedCard = t.cardId; description = t.description; installments = t.installments; loaded = true
         }
     }
     val categories = s.categories.filter { it.kind == CategoryKind.EXPENSE }
@@ -396,7 +403,8 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
             errors = e
             if (e.isEmpty()) {
                 val entity = CardTransactionEntity(id = id, cardId = selectedCard, title = title, amount = v!!, date = LocalDate.ofEpochDay(dateDay),
-                    type = type, categoryId = categoryId, description = description.trim(), createdAt = original?.createdAt ?: System.currentTimeMillis())
+                    type = type, categoryId = categoryId, description = description.trim(), createdAt = original?.createdAt ?: System.currentTimeMillis(),
+                    installments = if (type == CardTxType.PURCHASE) installments else 1)
                 vm.launchSafe("Kaydedildi", closeOnSuccess = true) { vm.repo.saveCardTransaction(entity) }
             }
         },
@@ -404,16 +412,41 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
     ) {
         ChipRow {
             HoneyChip("Harcama", type == CardTxType.PURCHASE, { type = CardTxType.PURCHASE }, "🛍️")
-            HoneyChip("İade / İptal", type == CardTxType.REFUND, { type = CardTxType.REFUND }, "↩️")
+            HoneyChip("İade / İptal", type == CardTxType.REFUND, { type = CardTxType.REFUND; installments = 1 }, "↩️")
         }
         DropdownField("Kart", cards, cards.firstOrNull { it.id == selectedCard }, { selectedCard = it.id }, { "${it.cardName} • ${it.bankName}" }, error = errors["card"])
         HoneyTextField(title, { title = it }, if (type == CardTxType.PURCHASE) "Harcama adı" else "İade açıklaması", error = errors["title"])
-        MoneyField(amount, { amount = it }, error = errors["amount"])
-        DateField("Tarih", LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } })
+        if (type == CardTxType.PURCHASE) {
+            ChipRow {
+                HoneyChip("Tek çekim", installments <= 1, { installments = 1 }, "💳")
+                HoneyChip("Taksitli", installments > 1, { if (installments <= 1) installments = 3 }, "🗓️")
+            }
+            if (installments > 1) {
+                DropdownField("Taksit sayısı", (2..com.honeyday.app.data.repository.FinanceRepository.MAX_INSTALLMENTS).toList(), installments,
+                    { installments = it }, { "$it taksit" })
+            }
+        }
+        MoneyField(amount, { amount = it }, label = if (type == CardTxType.PURCHASE && installments > 1) "Toplam ödenecek tutar (₺)" else "Tutar (₺)", error = errors["amount"])
+        DateField(if (installments > 1 && type == CardTxType.PURCHASE) "Alışveriş tarihi" else "Tarih", LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } })
+        val card = s.cards.firstOrNull { it.id == selectedCard }
+        val total = Money.parse(amount)
+        if (type == CardTxType.PURCHASE && installments > 1 && card != null && total != null && total > 0) {
+            val plan = com.honeyday.app.domain.CardCalculator.schedule(card,
+                CardTransactionEntity(cardId = card.id, title = "", amount = total, date = LocalDate.ofEpochDay(dateDay), type = CardTxType.PURCHASE, categoryId = null, installments = installments))
+            HoneyCard(color = HoneyColors.HoneyLight) {
+                Text("Taksit planı", style = MaterialTheme.typography.titleSmall)
+                LabelValue("Aylık taksit", Money.format(plan.last().second) + if (plan.first().second != plan.last().second) " (ilk taksit ${Money.format(plan.first().second)})" else "")
+                LabelValue("İlk taksit ekstresi", DateUtils.formatDate(plan.first().first))
+                LabelValue("Son taksit ekstresi", DateUtils.formatDate(plan.last().first))
+                Text("Toplam tutar kullanılabilir limitten hemen düşer; her ay yalnızca o ayın taksiti ekstreye ve gidere yansır.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
         DropdownField("Kategori", categories, categories.firstOrNull { it.id == categoryId }, { categoryId = it.id }, { it.name }, error = errors["category"])
         HoneyTextField(description, { description = it }, "Açıklama (opsiyonel)", singleLine = false, minLines = 2)
         InfoBanner(
-            if (type == CardTxType.PURCHASE) "Kart harcaması bu ayın giderine yazılır ve kart borcunu artırır. Kart borcunu ödediğinde tekrar gider yazılmaz."
+            if (type == CardTxType.PURCHASE && installments > 1) "Taksitler ekstre kesim tarihlerinde borca ve o ayın giderine eklenir. Kart borcunu ödediğinde tekrar gider yazılmaz."
+            else if (type == CardTxType.PURCHASE) "Kart harcaması bu ayın giderine yazılır ve kart borcunu artırır. Kart borcunu ödediğinde tekrar gider yazılmaz."
             else "İade, kart borcunu ve ilgili kategorideki gideri azaltır.",
             emoji = "💡",
         )

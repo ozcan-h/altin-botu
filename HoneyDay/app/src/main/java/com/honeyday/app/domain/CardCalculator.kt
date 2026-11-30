@@ -25,6 +25,8 @@ data class CardSummary(
     val minimumPayment: Long,
     /** Sıradaki son ödeme tarihi. */
     val dueDate: LocalDate,
+    /** Henüz ekstreye gelmemiş (gelecek aylara ait) taksitlerin toplamı. */
+    val futureInstallments: Long,
     val transactions: List<CardTransactionEntity>,
     val payments: List<CardPaymentEntity>,
 ) {
@@ -57,7 +59,64 @@ object CardCalculator {
         else statementDate.plusMonths(1).let { clampDay(it.year, it.monthValue, dueDay) }
     }
 
-    /** [asOf] tarihi sonu itibarıyla kart borcu. */
+    /** [date] tarihine eşit veya sonraki ilk ekstre kesim tarihi. */
+    fun statementOnOrAfter(statementDay: Int, date: LocalDate): LocalDate {
+        val c = clampDay(date.year, date.monthValue, statementDay)
+        return if (!c.isBefore(date)) c else date.plusMonths(1).let { clampDay(it.year, it.monthValue, statementDay) }
+    }
+
+    /** Toplam tutarı taksitlere böler; kuruş artığı ilk taksite eklenir. */
+    fun installmentAmounts(total: Long, count: Int): List<Long> {
+        val n = count.coerceAtLeast(1)
+        val base = total / n
+        val rest = total - base * n
+        return List(n) { if (it == 0) base + rest else base }
+    }
+
+    /**
+     * Bir kart işleminin ekstreye yansıma planı (tarih, tutar). Tek çekim harcamalar ve iadeler
+     * işlem tarihinde; taksitli harcamalar işlemden sonraki ilk ekstreden başlayarak her ekstrede bir taksit.
+     */
+    fun schedule(card: CreditCardEntity, tx: CardTransactionEntity): List<Pair<LocalDate, Long>> {
+        if (tx.type == CardTxType.REFUND || tx.installments <= 1) return listOf(tx.date to tx.amount)
+        val first = java.time.YearMonth.from(statementOnOrAfter(card.statementDay, tx.date))
+        return installmentAmounts(tx.amount, tx.installments).mapIndexed { k, amount ->
+            val ym = first.plusMonths(k.toLong())
+            clampDay(ym.year, ym.monthValue, card.statementDay) to amount
+        }
+    }
+
+    /** [asOf] tarihine kadar ekstreye yansımış borç (gelecek taksitler hariç). */
+    fun postedDebtAsOf(
+        card: CreditCardEntity,
+        transactions: List<CardTransactionEntity>,
+        payments: List<CardPaymentEntity>,
+        asOf: LocalDate,
+    ): Long {
+        var posted = card.openingDebt
+        transactions.forEach { t ->
+            val sign = if (t.type == CardTxType.PURCHASE) 1 else -1
+            schedule(card, t).forEach { (d, a) -> if (!d.isAfter(asOf)) posted += sign * a }
+        }
+        return posted - payments.filter { !it.date.isAfter(asOf) }.sumOf { it.amount }
+    }
+
+    /**
+     * Gelir/gider ve bütçe hesapları için kart işlemlerini taksitlere açar: her taksit, ekstreye
+     * geldiği tarihte ayrı bir harcama olarak görünür. Toplam tutar yine yalnızca bir kez sayılır.
+     */
+    fun expandForAccounting(cards: List<CreditCardEntity>, transactions: List<CardTransactionEntity>): List<CardTransactionEntity> {
+        val byId = cards.associateBy { it.id }
+        return transactions.flatMap { t ->
+            val card = byId[t.cardId]
+            if (card == null || t.installments <= 1 || t.type == CardTxType.REFUND) listOf(t)
+            else schedule(card, t).mapIndexed { k, (d, a) ->
+                t.copy(title = "${t.title} (${k + 1}/${t.installments}. taksit)", amount = a, date = d, installments = 1)
+            }
+        }
+    }
+
+    /** [asOf] tarihi sonu itibarıyla kart borcu (taksitlerin tamamı dahil = kullanılan limit). */
     fun debtAsOf(
         card: CreditCardEntity,
         transactions: List<CardTransactionEntity>,
@@ -85,7 +144,7 @@ object CardCalculator {
 
         val lastStmt = lastStatementDate(card.statementDay, today)
         val nextStmt = nextStatementDate(card.statementDay, today)
-        val stmtBalance = debtAsOf(card, txs, pays, lastStmt).coerceAtLeast(0)
+        val stmtBalance = postedDebtAsOf(card, txs, pays, lastStmt).coerceAtLeast(0)
         val paidAfter = pays.filter { it.date.isAfter(lastStmt) }.sumOf { it.amount }
         // Ekstre sonrası iadeler bir sonraki ekstreye yansır; ancak kalan dönem borcu
         // hiçbir zaman güncel toplam borcu aşamaz.
@@ -108,6 +167,7 @@ object CardCalculator {
             remainingStatementDebt = remainingStmt,
             minimumPayment = minRemaining,
             dueDate = due,
+            futureInstallments = (current - postedDebtAsOf(card, txs, pays, today)).coerceAtLeast(0),
             transactions = txs,
             payments = pays,
         )
