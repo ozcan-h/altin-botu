@@ -177,6 +177,7 @@ fun CardEditScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltView
     var name by rememberSaveable { mutableStateOf("") }
     var limit by rememberSaveable { mutableStateOf("") }
     var opening by rememberSaveable { mutableStateOf("0") }
+    var openingStatement by rememberSaveable { mutableStateOf("") }
     var statementDay by rememberSaveable { mutableStateOf(1) }
     var dueDay by rememberSaveable { mutableStateOf(10) }
     var minPct by rememberSaveable { mutableStateOf("20") }
@@ -188,7 +189,7 @@ fun CardEditScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltView
         val c = s.cards.firstOrNull { it.id == id }
         original = c
         if (!loaded && c != null) {
-            bank = c.bankName; name = c.cardName; limit = Money.toInput(c.limit); opening = Money.toInput(c.openingDebt)
+            bank = c.bankName; name = c.cardName; limit = Money.toInput(c.limit); opening = Money.toInput(c.openingDebt); openingStatement = if (c.openingStatementDebt > 0) Money.toInput(c.openingStatementDebt) else ""
             statementDay = c.statementDay; dueDay = c.dueDay; minPct = c.minPaymentPercent.toString(); color = c.colorIndex
             loaded = true
         }
@@ -206,11 +207,14 @@ fun CardEditScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltView
             if (name.isBlank()) e["name"] = "Kart adı gerekli"
             if (l == null || l <= 0) e["limit"] = "Geçerli bir limit girin"
             if (o == null) e["opening"] = "Geçerli bir tutar girin"
+            val os = if (openingStatement.isBlank()) 0L else Money.parse(openingStatement)
+            if (os == null) e["openingStatement"] = "Geçerli bir tutar girin"
+            else if (o != null && os > o) e["openingStatement"] = "Mevcut borçtan büyük olamaz"
             if (p == null || p !in 0..100) e["pct"] = "0-100 arasında olmalı"
             errors = e
             if (e.isEmpty()) {
                 val entity = CreditCardEntity(
-                    id = id, bankName = bank, cardName = name, limit = l!!, openingDebt = o!!, statementDay = statementDay, dueDay = dueDay,
+                    id = id, bankName = bank, cardName = name, limit = l!!, openingDebt = o!!, openingStatementDebt = os ?: 0, statementDay = statementDay, dueDay = dueDay,
                     minPaymentPercent = p!!, colorIndex = color, isArchived = original?.isArchived ?: false,
                     createdAt = original?.createdAt ?: DateUtils.today(),
                 )
@@ -222,7 +226,12 @@ fun CardEditScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltView
         HoneyTextField(name, { name = it }, "Kart adı", error = errors["name"], placeholder = "Örn: Bonus Kart")
         MoneyField(limit, { limit = it }, label = "Toplam limit (₺)", error = errors["limit"])
         MoneyField(opening, { opening = it }, label = "Karttaki mevcut borç (₺)", error = errors["opening"])
-        Text("Kartı eklerken mevcut borcunu gir; sonraki harcamaları ayrıca kaydedeceksin. Bu tutar gider olarak sayılmaz.", style = MaterialTheme.typography.bodySmall)
+        MoneyField(openingStatement, { openingStatement = it }, label = "Bunun kesilmiş, ödenmemiş ekstreye ait kısmı (opsiyonel)", error = errors["openingStatement"])
+        Text(
+            "Mevcut borç gider sayılmaz. Ekstreye ait kısmı boş bırakırsan borcun tamamı kartı eklediğin günden sonraki ilk ekstreye yansır. " +
+                "Son ekstren kesilmiş ama henüz ödemediysen o dönem borcunu buraya yaz; son ödeme tarihi ona göre hesaplanır.",
+            style = MaterialTheme.typography.bodySmall,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DropdownField("Ekstre kesim günü", days, statementDay, { statementDay = it }, { "Her ayın $it'i" }, Modifier.weight(1f))
             DropdownField("Son ödeme günü", days, dueDay, { dueDay = it }, { "Her ayın $it'i" }, Modifier.weight(1f))
@@ -288,7 +297,8 @@ fun CardDetailScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltVi
                     LabelValue("Son ekstre tarihi", DateUtils.formatDate(sm.lastStatementDate))
                     LabelValue("Ekstre borcu", Money.format(sm.statementBalance))
                     LabelValue("Kalan dönem borcu", Money.format(sm.remainingStatementDebt), if (sm.remainingStatementDebt > 0) HoneyColors.NegativeDark else HoneyColors.PositiveDark)
-                    LabelValue("Kalan asgari ödeme (%${sm.card.minPaymentPercent})", Money.format(sm.minimumPayment))
+                    LabelValue("Kalan asgari ödeme (%${sm.card.minPaymentPercent})",
+                        if (sm.minimumPayment == 0L && sm.remainingStatementDebt > 0) "Ödendi ✓" else Money.format(sm.minimumPayment))
                     LabelValue("Son ödeme tarihi", DateUtils.formatDate(sm.dueDate) + DateUtils.relativeDay(sm.dueDate).let { r -> if (r == DateUtils.formatShort(sm.dueDate)) "" else " ($r)" })
                     LabelValue("Sonraki ekstre", DateUtils.formatDate(sm.nextStatementDate))
                     LabelValue("Kullanılan limit", Money.format(sm.usedLimit))
@@ -460,6 +470,48 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
  * Kart ödemesi: istenen herhangi bir tutar yazılabilir; "Dönem borcu", "Asgari" ve "Tüm borç"
  * yalnızca tutar alanını dolduran kısayollardır.
  */
+/** Kart ödeme formunun durumu (diyalog ve önizleme aynı içeriği paylaşır). */
+internal class CardPaymentState(accounts: List<com.honeyday.app.data.db.AccountEntity>) {
+    var amount by mutableStateOf("")
+    var dateDay by mutableStateOf(DateUtils.today().toEpochDay())
+    var accountId by mutableStateOf(accounts.firstOrNull()?.id)
+    var error by mutableStateOf<String?>(null)
+    var pickDate by mutableStateOf(false)
+    val parsed get() = Money.parse(amount)
+}
+
+@Composable
+internal fun CardPaymentContent(
+    summary: CardSummary,
+    accounts: List<com.honeyday.app.data.db.AccountEntity>,
+    state: CardPaymentState = remember { CardPaymentState(accounts) },
+) {
+    val presets = listOf(
+        "Dönem" to summary.remainingStatementDebt,
+        "Asgari" to summary.minimumPayment,
+        "Tümü" to summary.usedLimit,
+    ).filter { it.second > 0 }.distinctBy { it.second }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        MoneyField(state.amount, { state.amount = it; state.error = null }, label = "Ödenecek tutar", error = state.error)
+        if (presets.isNotEmpty()) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                presets.forEach { (label, value) ->
+                    HoneyChip("$label ${Money.format(value)}", state.parsed == value, { state.amount = Money.toInput(value); state.error = null })
+                }
+            }
+        }
+        DropdownField("Hesap", accounts, accounts.firstOrNull { it.id == state.accountId }, { state.accountId = it.id }, { "${it.name} • ${it.bankName}" })
+        androidx.compose.material3.TextButton(onClick = { state.pickDate = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Text("📅 ${DateUtils.formatDate(LocalDate.ofEpochDay(state.dateDay))} (değiştir)", color = HoneyColors.BrownDark)
+        }
+        val p = state.parsed
+        if (p != null && p > summary.usedLimit && summary.usedLimit >= 0) {
+            Text("Fazla kısım karta alacak olarak kalır.", style = MaterialTheme.typography.bodySmall, color = HoneyColors.NegativeDark)
+        }
+    }
+}
+
 @Composable
 internal fun CardPaymentDialog(
     summary: CardSummary,
@@ -467,61 +519,39 @@ internal fun CardPaymentDialog(
     onDismiss: () -> Unit,
     onPay: (accountId: Long, amount: Long, date: LocalDate, note: String) -> Unit,
 ) {
-    var amount by rememberSaveable { mutableStateOf("") }
-    var dateDay by rememberSaveable { mutableStateOf(DateUtils.today().toEpochDay()) }
-    var note by rememberSaveable { mutableStateOf("") }
-    var accountId by rememberSaveable { mutableStateOf(accounts.firstOrNull()?.id) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val parsed = Money.parse(amount)
-    val presets = listOf(
-        "Dönem borcu" to summary.remainingStatementDebt,
-        "Asgari" to summary.minimumPayment,
-        "Tüm borç" to summary.usedLimit,
-    ).filter { it.second > 0 }
-
+    val state = remember { CardPaymentState(accounts) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = HoneyColors.Background,
-        title = { Text("Kart ödemesi") },
-        text = {
-            Column(
-                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LabelValue("Güncel borç", Money.format(summary.currentDebt))
-                LabelValue("Kalan dönem borcu", Money.format(summary.remainingStatementDebt))
-                LabelValue("Kalan asgari ödeme", Money.format(summary.minimumPayment))
-                MoneyField(amount, { amount = it; error = null }, label = "Ödenecek tutar (istediğin tutarı yaz)", error = error)
-                if (presets.isNotEmpty()) {
-                    Text("Hızlı seçim", style = MaterialTheme.typography.labelMedium)
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        presets.forEach { (label, value) ->
-                            HoneyChip("$label • ${Money.format(value)}", parsed == value, { amount = Money.toInput(value); error = null })
-                        }
-                    }
-                }
-                DropdownField("Ödenen hesap", accounts, accounts.firstOrNull { it.id == accountId }, { accountId = it.id }, { "${it.name} • ${it.bankName}" })
-                DateField("Ödeme tarihi", LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } })
-                HoneyTextField(note, { note = it }, "Not (opsiyonel)")
-                if (parsed != null && parsed > summary.usedLimit && summary.usedLimit >= 0) {
-                    Text("Tutar güncel borçtan fazla; fark karta alacak bakiyesi olarak kalır.", style = MaterialTheme.typography.bodySmall, color = HoneyColors.NegativeDark)
-                }
-                Text("Kart ödemesi gider değildir; hesabından karta borç kapatma olarak kaydedilir.", style = MaterialTheme.typography.bodySmall)
-            }
-        },
+        title = { Text("${summary.card.cardName} ödemesi", style = MaterialTheme.typography.titleMedium) },
+        text = { CardPaymentContent(summary, accounts, state) },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = {
-                val acc = accountId
+                val acc = state.accountId
+                val parsed = state.parsed
                 when {
-                    parsed == null || parsed <= 0 -> error = "Geçerli bir tutar girin"
-                    acc == null -> error = "Önce bir hesap ekleyin / seçin"
-                    else -> onPay(acc, parsed, LocalDate.ofEpochDay(dateDay), note.trim())
+                    parsed == null || parsed <= 0 -> state.error = "Geçerli bir tutar girin"
+                    acc == null -> state.error = "Önce bir hesap ekleyin / seçin"
+                    else -> onPay(acc, parsed, LocalDate.ofEpochDay(state.dateDay), "")
                 }
             }) { Text("Öde", fontWeight = FontWeight.Bold, color = HoneyColors.Brown) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Vazgeç") } },
     )
+    if (state.pickDate) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+        run {
+            val picker = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = DateUtils.toUtcMillis(LocalDate.ofEpochDay(state.dateDay)))
+            androidx.compose.material3.DatePickerDialog(
+                onDismissRequest = { state.pickDate = false },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        picker.selectedDateMillis?.let { state.dateDay = DateUtils.fromUtcMillis(it).toEpochDay() }
+                        state.pickDate = false
+                    }) { Text("Tamam") }
+                },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { state.pickDate = false }) { Text("Vazgeç") } },
+            ) { androidx.compose.material3.DatePicker(state = picker) }
+        }
+    }
 }

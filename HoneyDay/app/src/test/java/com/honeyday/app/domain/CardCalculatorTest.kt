@@ -136,3 +136,28 @@ class CardInstallmentTest {
         assertEquals(tl(3_000), dec.expense)
     }
 }
+
+class CardOpeningDebtTest {
+    @Test fun `bugun eklenen kartin mevcut borcu gecmis ekstreye yazilmaz, gecikti uyarisi olusmaz`() {
+        val c = card(limit = tl(60_000), opening = tl(33_000), statementDay = 10, dueDay = 20).copy(createdAt = d("2026-11-30"))
+        val s = CardCalculator.summarize(c, emptyList(), emptyList(), d("2026-11-30"))
+        assertEquals(tl(33_000), s.currentDebt)
+        assertEquals(0L, s.remainingStatementDebt)
+        assertEquals(d("2026-12-20"), s.dueDate)
+        // Sonraki ekstrede (10 Aralık) borç gelir, son ödeme 20 Aralık
+        val dec = CardCalculator.summarize(c, emptyList(), emptyList(), d("2026-12-11"))
+        assertEquals(tl(33_000), dec.remainingStatementDebt)
+        assertEquals(d("2026-12-20"), dec.dueDate)
+    }
+
+    @Test fun `kesilmis odenmemis ekstre girilirse o ekstrenin vadesi kullanilir`() {
+        val c = card(opening = tl(33_000), statementDay = 10, dueDay = 20).copy(createdAt = d("2026-11-15"), openingStatementDebt = tl(20_000))
+        val s = CardCalculator.summarize(c, emptyList(), emptyList(), d("2026-11-16"))
+        assertEquals(tl(20_000), s.remainingStatementDebt)
+        assertEquals(d("2026-11-20"), s.dueDate)
+        assertEquals(tl(4_000), s.minimumPayment)
+        assertEquals(tl(33_000), s.currentDebt)
+        // 10 Aralık ekstresi: ödenmemiş 20.000 + kalan 13.000
+        assertEquals(tl(33_000), CardCalculator.summarize(c, emptyList(), emptyList(), d("2026-12-11")).remainingStatementDebt)
+    }
+}

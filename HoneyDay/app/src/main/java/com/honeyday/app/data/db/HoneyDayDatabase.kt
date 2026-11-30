@@ -43,7 +43,7 @@ abstract class HoneyDayDatabase : RoomDatabase() {
     abstract fun specialDateDao(): SpecialDateDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "honeyday.db"
 
         /** v1 → v2: kart harcamalarına taksit sayısı eklendi (mevcut kayıtlar tek çekim kabul edilir). */
@@ -54,10 +54,20 @@ abstract class HoneyDayDatabase : RoomDatabase() {
         }
 
         /**
+         * v2 → v3: kart eklenirken girilen mevcut borcun kesilmiş ekstreye ait kısmı. Varsayılan 0:
+         * mevcut borç, kartın eklendiği tarihten sonraki ilk ekstreye yansır (yanlış "gecikti" uyarısı oluşmaz).
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE credit_cards ADD COLUMN openingStatementDebt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
          * Şema değişikliklerinde yeni Migration nesneleri buraya eklenir; şema JSON'ları
          * app/schemas klasörüne dışa aktarılır. Yıkıcı (veri silen) geçiş KULLANILMAZ.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         /** Veritabanı ilk oluşturulduğunda varsayılan kategorileri ekler. */
         val SEED_CALLBACK = object : Callback() {

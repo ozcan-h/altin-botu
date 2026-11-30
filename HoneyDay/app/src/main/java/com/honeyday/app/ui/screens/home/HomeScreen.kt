@@ -309,7 +309,7 @@ private fun CardStatementAlert(c: com.honeyday.app.domain.CardSummary, onPay: ()
     val today = DateUtils.today()
     val overdue = c.dueDate.isBefore(today)
     val days = java.time.temporal.ChronoUnit.DAYS.between(today, c.dueDate)
-    HoneyCard(onClick = onPay, color = if (overdue || days <= 2) HoneyColors.Negative.copy(alpha = 0.45f) else HoneyColors.HoneyLight) {
+    HoneyCard(onClick = onPay, color = if (overdue || days <= 2) Color(0xFFF7D9D2) else HoneyColors.HoneyLight, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             EmojiBadge(if (overdue) "⚠️" else "💳", if (overdue) HoneyColors.Negative else HoneyColors.Honey)
             Spacer(Modifier.width(12.dp))
@@ -320,7 +320,8 @@ private fun CardStatementAlert(c: com.honeyday.app.domain.CardSummary, onPay: ()
                     color = if (overdue) HoneyColors.NegativeDark else HoneyColors.Text,
                 )
                 Text(
-                    "Dönem borcu ${Money.format(c.remainingStatementDebt)} • Asgari ${Money.format(c.minimumPayment)}\n" +
+                    "Dönem borcu ${Money.format(c.remainingStatementDebt)} • " +
+                        (if (c.minimumPayment > 0) "Asgari ${Money.format(c.minimumPayment)}" else "Asgari ödendi ✓") + "\n" +
                         "Son ödeme: ${DateUtils.formatDate(c.dueDate)} (" + when {
                             overdue -> "${-days} gün gecikti"
                             days == 0L -> "bugün"

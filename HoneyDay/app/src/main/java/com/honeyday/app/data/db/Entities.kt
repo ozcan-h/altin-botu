@@ -150,8 +150,14 @@ data class CreditCardEntity(
     val bankName: String,
     val cardName: String,
     val limit: Long,
-    /** Kart uygulamaya eklenirken mevcut olan borç. */
+    /**
+     * Kart uygulamaya eklenirken mevcut olan toplam borç. Kesilmiş ekstreye ait olmayan kısmı,
+     * kartın eklendiği tarihten sonraki ilk ekstreye yansır.
+     */
     val openingDebt: Long = 0,
+    /** [openingDebt] içinden, kart eklenirken zaten kesilmiş ve henüz ödenmemiş son ekstreye ait kısım. */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val openingStatementDebt: Long = 0,
     /** Ekstre kesim günü (1-31; kısa aylarda ayın son gününe çekilir). */
     val statementDay: Int,
     /** Son ödeme günü (1-31). */

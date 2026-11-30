@@ -28,4 +28,17 @@ class MigrationTest {
             assertEquals(1, c.getInt(2))
         }
     }
+
+    @Test fun `v2den v3e gecis kartlari korur ve ekstre borcunu sifir yapar`() {
+        helper.createDatabase("migration-test-3", 2).apply {
+            execSQL("INSERT INTO credit_cards (id, bankName, cardName, `limit`, openingDebt, statementDay, dueDay, minPaymentPercent, colorIndex, isArchived, createdAt) VALUES (1, 'QNB', 'Bonus', 6000000, 3300000, 10, 20, 20, 0, 0, 20422)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-3", 3, true, HoneyDayDatabase.MIGRATION_2_3)
+        db.query("SELECT openingDebt, openingStatementDebt FROM credit_cards WHERE id = 1").use { c ->
+            c.moveToFirst()
+            assertEquals(3_300_000L, c.getLong(0))
+            assertEquals(0L, c.getLong(1))
+        }
+    }
 }

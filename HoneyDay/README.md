@@ -20,7 +20,7 @@ Ekran görüntüleri, demo verisiyle `ScreenRenderTest` (Robolectric) tarafında
 ## 1. Kurulum
 
 ### Hazır APK
-`dist/HoneyDay-1.2.0.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
+`dist/HoneyDay-1.2.1.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
 Telefona kopyalayıp "bilinmeyen kaynaklardan yükleme" iznini vererek kurabilirsiniz. Önceki sürüm kuruluysa üzerine güncelleme olarak kurulur, veriler korunur.
 
 > APK, projedeki sabit `keystore/debug.keystore` anahtarıyla imzalanır; böylece her yeni sürüm öncekinin üzerine kurulabilir.
@@ -72,6 +72,11 @@ Harcama eklerken **Tek çekim** veya **Taksitli** seçilir; taksitlide taksit sa
   (kuruş artığı ilk taksite). Dönem borcu ve asgari ödeme yalnızca ekstreye gelmiş taksitlerle hesaplanır.
 - Gider ve bütçe hesaplarında her taksit ekstreye geldiği ayın gideridir; toplam tutar ikinci kez sayılmaz.
 - Kart detayında "Gelecek ekstrelere kalan taksitler" ve her alışverişin kaç taksitinin ekstreye geldiği görünür.
+
+### Kart eklerken mevcut borç
+"Karttaki mevcut borç" kartın eklendiği tarihten sonraki ilk ekstreye yansır; böylece yeni eklenen kart için geçmiş bir
+ekstre "gecikti" olarak görünmez. Son ekstre kesilmiş ama henüz ödenmemişse, "kesilmiş, ödenmemiş ekstreye ait kısmı"
+alanına o dönem borcu yazılır; son ödeme tarihi ve asgari ödeme o ekstreye göre hesaplanır.
 
 ### Kart ekstresi uyarıları
 - Ekstre kesim gününde bildirim: dönem borcu, asgari ödeme ve son ödeme tarihi.
@@ -131,7 +136,8 @@ categories, special_dates`
   - `budgets.categoryId` benzersiz: kategori başına tek aylık bütçe.
 - **Transaction:** çok adımlı her işlem (`withTransaction`) atomiktir: düzenli ödeme "Ödendi", borcun son ödemesi + hatırlatıcı kapatma, yedekten geri yükleme, tamamlanan tekrarlayan hatırlatıcının geçmişe kopyalanması vb.
 - **Migration:** `exportSchema = true`, şema JSON'ları `app/schemas/` altında. Veri silen (destructive) geçiş **kullanılmaz**.
-  v1 → v2: `card_transactions.installments` sütunu eklendi (mevcut harcamalar tek çekim); `MigrationTest` ile doğrulanır.
+  v1 → v2: `card_transactions.installments` (mevcut harcamalar tek çekim); v2 → v3: `credit_cards.openingStatementDebt`
+  (varsayılan 0). Her iki geçiş `MigrationTest` ile doğrulanır.
 - **Şifreleme:** veritabanı SQLCipher ile şifrelenir; rastgele 32 baytlık parola Android Keystore'daki AES-GCM anahtarıyla sarılarak saklanır.
 
 ---
@@ -219,7 +225,7 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 
 ## 7. Test sonuçları
 
-`./gradlew testDebugUnitTest` — **89 test, 89 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
+`./gradlew testDebugUnitTest` — **93 test, 93 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
 
 | Test sınıfı | Test | Kapsam |
 |---|---|---|
@@ -227,7 +233,8 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 | RecurrenceTest | 6 | Aylık/yıllık/haftalık/günlük/özel aralık tekrarları, ay sonu ve artık yıl |
 | FinanceCalculatorTest | 8 | Hesap bakiyesi, transfer, kısmi borç, toplam borç/alacak, net varlık, kart giderleri, borç/alacak değişimi |
 | CardInstallmentTest | 4 | Taksit bölme, ekstre tarihleri, limit/dönem borcu/gelecek taksitler, giderin aylara dağılımı |
-| MigrationTest | 1 | v1 veritabanının v2'ye veri kaybı olmadan taşınması |
+| MigrationTest | 2 | v1→v2 ve v2→v3 geçişlerinin veri kaybı olmadan yapılması |
+| CardOpeningDebtTest | 2 | Yeni eklenen kartta yanlış gecikme uyarısı olmaması, ödenmemiş ekstrenin doğru vadesi |
 | CardCalculatorTest | 7 | Ekstre/son ödeme tarihleri, harcama, iade, ödeme, dönem borcu, asgari ödeme, fazla ödeme |
 | BudgetSavingsTest | 4 | Bütçe seviyeleri ve durumları, birikim ilerlemesi, çekim sınırı |
 | ReminderAndRecurringTest | 12 | Alarm zamanı, çift bildirim engeli, tamamlanan tekrar, tekrarlayan ödeme tarihleri ve bitiş |
@@ -235,7 +242,7 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 | LedgerTest | 4 | İşlem listesinde açılış bakiyeleri, borç/alacak ve birikim kayıtları; alt menü sekme ayarları |
 | CardPaymentDialogTest | 3 | Kart ödemesinde serbest tutar, asgari kısayolu, boş tutar engeli |
 | RepositoryIntegrationTest | 15 | Gerçek Room SQL'i ile: transfer, kart ödemesi çift sayımı, kısmi ödeme/tahsilat, FK kısıtları, düzenli ödeme, hatırlatıcı geçmişi, yedek/geri yükleme |
-| ScreenRenderTest | 16 | 16 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
+| ScreenRenderTest | 17 | 17 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
 
 Kısıtlı ağlarda Robolectric'in Android jar'larını farklı bir Maven aynasından indirmesi için:
 `./gradlew testDebugUnitTest -ProbolectricRepoUrl=https://maven-central.storage-download.googleapis.com/maven2`

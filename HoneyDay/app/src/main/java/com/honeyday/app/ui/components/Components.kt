@@ -75,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +99,8 @@ fun HoneyCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(22.dp)
-    val colors = CardDefaults.cardColors(containerColor = color)
+    // Yarı saydam renkler gölgenin içinden görünüp "iç içe kutu" etkisi yaratmasın diye opak hale getirilir
+    val colors = CardDefaults.cardColors(containerColor = color.compositeOver(HoneyColors.Background))
     val elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, elevation = elevation) {

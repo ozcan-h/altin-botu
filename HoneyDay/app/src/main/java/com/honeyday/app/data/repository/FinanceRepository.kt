@@ -216,6 +216,7 @@ class FinanceRepository @Inject constructor(
         require(c.bankName.isNotBlank()) { "Banka adı boş olamaz" }
         require(c.limit > 0) { "Kart limiti sıfırdan büyük olmalı" }
         require(c.openingDebt >= 0) { "Mevcut borç negatif olamaz" }
+        require(c.openingStatementDebt in 0..c.openingDebt) { "Ekstreye ait kısım mevcut borçtan büyük olamaz" }
         require(c.statementDay in 1..31 && c.dueDay in 1..31) { "Gün değerleri 1-31 arasında olmalı" }
         require(c.minPaymentPercent in 0..100) { "Asgari ödeme oranı 0-100 arasında olmalı" }
         val fixed = c.copy(cardName = c.cardName.trim(), bankName = c.bankName.trim())

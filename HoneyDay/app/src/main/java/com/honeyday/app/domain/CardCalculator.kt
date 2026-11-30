@@ -93,7 +93,11 @@ object CardCalculator {
         payments: List<CardPaymentEntity>,
         asOf: LocalDate,
     ): Long {
-        var posted = card.openingDebt
+        var posted = 0L
+        // Mevcut borç: kesilmiş ekstreye ait kısmı o ekstreye, kalanı kartın eklendiği güne (sonraki ekstreye)
+        val openingStatement = card.openingStatementDebt.coerceIn(0, card.openingDebt.coerceAtLeast(0))
+        if (openingStatement > 0 && !lastStatementDate(card.statementDay, card.createdAt).isAfter(asOf)) posted += openingStatement
+        if (!card.createdAt.isAfter(asOf)) posted += card.openingDebt - openingStatement
         transactions.forEach { t ->
             val sign = if (t.type == CardTxType.PURCHASE) 1 else -1
             schedule(card, t).forEach { (d, a) -> if (!d.isAfter(asOf)) posted += sign * a }

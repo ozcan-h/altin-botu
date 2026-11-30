@@ -6,6 +6,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -134,6 +140,32 @@ class ScreenRenderTest {
     }
 
     @Test fun installmentForm() = render("17_taksitli_harcama") { com.honeyday.app.ui.screens.cards.CardTransactionEditScreen(rememberNavController(), 1, 5, "PURCHASE", financeVm()) }
+
+    /** Kart ödeme diyaloğu: Robolectric diyalog penceresini çizemediği için diyalog, kart detayının üstünde gerçek boyutlarıyla gösterilir. */
+    @Test fun cardPaymentDialogLook() = render("15_kart_odeme") {
+        val s by snapshots.snapshot.collectAsState()
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            CardDetailScreen(rememberNavController(), 1, financeVm())
+            s.cardSummaries(com.honeyday.app.core.DateUtils.today()).firstOrNull()?.let { sm ->
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                        color = com.honeyday.app.ui.theme.HoneyColors.Background,
+                        modifier = androidx.compose.ui.Modifier.padding(horizontal = 24.dp),
+                    ) {
+                        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(24.dp)) {
+                            androidx.compose.material3.Text("${sm.card.cardName} ödemesi", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(16.dp))
+                            com.honeyday.app.ui.screens.cards.CardPaymentContent(sm, s.accounts)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test fun more() = render("14_menu") { MoreScreen(rememberNavController(), financeVm()) }
 }

@@ -3,7 +3,6 @@ package com.honeyday.app.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.honeyday.app.account
 import com.honeyday.app.card
@@ -38,7 +37,7 @@ class CardPaymentDialogTest {
     @Test fun `istenen tutar yazilarak odeme yapilir`() {
         var paid = -1L
         show { paid = it }
-        compose.onNodeWithText("Ödenecek tutar (istediğin tutarı yaz)").performTextInput("1.234,56")
+        compose.onNodeWithText("Ödenecek tutar").performTextInput("1.234,56")
         compose.onNodeWithText("Öde").performClick()
         assertEquals(123_456L, paid)
     }
@@ -46,7 +45,7 @@ class CardPaymentDialogTest {
     @Test fun `asgari kisayolu tutari doldurur`() {
         var paid = -1L
         show { paid = it }
-        compose.onNodeWithText("Asgari", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Asgari", substring = true).performClick()
         compose.onNodeWithText("Öde").performClick()
         assertEquals(summary.minimumPayment, paid)
         assertEquals(tl(1_000), paid)
