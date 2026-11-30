@@ -58,7 +58,7 @@ import com.honeyday.app.security.LockManager
 import com.honeyday.app.settings.AppSettings
 import com.honeyday.app.settings.UserPreferences
 import com.honeyday.app.ui.components.HoneyTextField
-import com.honeyday.app.ui.navigation.BottomTab
+import com.honeyday.app.ui.navigation.TabOption
 import com.honeyday.app.ui.navigation.Routes
 import com.honeyday.app.ui.screens.accounts.AccountDetailScreen
 import com.honeyday.app.ui.screens.accounts.AccountEditScreen
@@ -100,6 +100,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("SnackbarHostState yok") }
+
+/** Şu an alt menüde bulunan ekran rotaları. */
+val LocalTabRoutes = androidx.compose.runtime.compositionLocalOf { TabOption.bar(TabOption.DEFAULT).map { it.route }.toSet() }
+
+/** Ekran alt menüdeyse geri düğmesi gösterilmez; değilse geri gider. */
+@Composable
+fun tabAwareBack(nav: NavController, route: String): (() -> Unit)? =
+    if (route in LocalTabRoutes.current) null else ({ nav.popBackStack() })
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
@@ -149,6 +157,8 @@ fun HoneyDayRoot(pendingRoute: StateFlow<String?>, onRouteConsumed: () -> Unit) 
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val route by pendingRoute.collectAsState()
+    val tabs = TabOption.bar(TabOption.parse(settings?.bottomTabs))
+    val tabRoutes = tabs.map { it.route }.toSet()
 
     LaunchedEffect(route, locked) {
         val r = route
@@ -158,20 +168,20 @@ fun HoneyDayRoot(pendingRoute: StateFlow<String?>, onRouteConsumed: () -> Unit) 
         }
     }
 
-    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+    CompositionLocalProvider(LocalSnackbar provides snackbar, LocalTabRoutes provides tabRoutes) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = HoneyColors.Background,
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = {
-                    if (BottomTab.entries.any { it.route == currentRoute }) {
+                    if (currentRoute in tabRoutes) {
                         NavigationBar(containerColor = androidx.compose.ui.graphics.Color.White, tonalElevation = 0.dp) {
-                            BottomTab.entries.forEach { tab ->
+                            tabs.forEach { tab ->
                                 NavigationBarItem(
                                     selected = currentRoute == tab.route,
                                     onClick = { nav.navigateTab(tab.route) },
                                     icon = { Icon(tab.icon, tab.label) },
-                                    label = { Text(tab.label, maxLines = 1) },
+                                    label = { Text(tab.label, maxLines = 1, style = MaterialTheme.typography.labelSmall.copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp))) },
                                     colors = NavigationBarItemDefaults.colors(
                                         indicatorColor = HoneyColors.Honey,
                                         selectedIconColor = HoneyColors.Text,
@@ -262,7 +272,7 @@ private fun OnboardingDialog(onFinish: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = {},
         containerColor = HoneyColors.Background,
-        icon = { Image(painterResource(if (step == 0) R.drawable.art_bear else R.drawable.art_honey_jar), null, Modifier.size(96.dp)) },
+        icon = { Image(painterResource(if (step == 0) R.drawable.art_pooh_bear else R.drawable.art_honey_jar), null, Modifier.size(120.dp)) },
         title = { Text(if (step == 0) "HoneyDay'e hoş geldin! 🍯" else "Önemli: Yedekleme", fontWeight = FontWeight.Bold) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

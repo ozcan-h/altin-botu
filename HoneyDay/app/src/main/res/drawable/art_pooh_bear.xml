@@ -1,0 +1,64 @@
+<!-- Özgün çizim: "HUNNY" bal çömleğine sarılmış altın sarısı ayıcık (1926 kitabının kamu malı motiflerinden esinlenmiştir). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="200dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+    <!-- gölge -->
+    <path android:fillColor="#22594735" android:pathData="M45,190 a55,7 0 1,0 110,0 a55,7 0 1,0 -110,0z"/>
+    <!-- ayaklar -->
+    <path android:fillColor="#E2A33F" android:pathData="M50,180 a20,11 0 1,0 40,0 a20,11 0 1,0 -40,0z"/>
+    <path android:fillColor="#E2A33F" android:pathData="M110,180 a20,11 0 1,0 40,0 a20,11 0 1,0 -40,0z"/>
+    <path android:fillColor="#F2C46A" android:pathData="M58,181 a10,6 0 1,0 20,0 a10,6 0 1,0 -20,0z"/>
+    <path android:fillColor="#F2C46A" android:pathData="M122,181 a10,6 0 1,0 20,0 a10,6 0 1,0 -20,0z"/>
+    <!-- gövde -->
+    <path android:fillColor="#ECB54F" android:pathData="M48,135 a52,48 0 1,0 104,0 a52,48 0 1,0 -104,0z"/>
+    <!-- kulaklar -->
+    <path android:fillColor="#ECB54F" android:pathData="M54,40 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0z"/>
+    <path android:fillColor="#ECB54F" android:pathData="M118,40 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0z"/>
+    <path android:fillColor="#D3923A" android:pathData="M61,41 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0z"/>
+    <path android:fillColor="#D3923A" android:pathData="M125,41 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0z"/>
+    <!-- baş -->
+    <path android:fillColor="#ECB54F" android:pathData="M58,74 a42,39 0 1,0 84,0 a42,39 0 1,0 -84,0z"/>
+    <!-- tepe tüyü -->
+    <path android:strokeColor="#D3923A" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M98,36 Q100,30 104,33"/>
+    <!-- ağız çevresi -->
+    <path android:fillColor="#F7D58A" android:pathData="M80,88 a20,14 0 1,0 40,0 a20,14 0 1,0 -40,0z"/>
+    <!-- burun -->
+    <path android:fillColor="#4A3626" android:pathData="M92,81 a8,5.5 0 1,0 16,0 a8,5.5 0 1,0 -16,0z"/>
+    <path android:fillColor="#66FFFFFF" android:pathData="M96,79.5 a2.5,1.5 0 1,0 5,0 a2.5,1.5 0 1,0 -5,0z"/>
+    <!-- gülümseme -->
+    <path android:strokeColor="#4A3626" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M100,87 L100,91 M90,91 Q100,100 110,91"/>
+    <!-- gözler ve kaşlar -->
+    <path android:fillColor="#3B2A1C" android:pathData="M81,67 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0z"/>
+    <path android:fillColor="#3B2A1C" android:pathData="M111,67 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0z"/>
+    <path android:strokeColor="#B57A2E" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M79,58 Q85,54 90,57 M110,57 Q115,54 121,58"/>
+    <!-- yanaklar -->
+    <path android:fillColor="#77E7A69A" android:pathData="M66,84 a7,5 0 1,0 14,0 a7,5 0 1,0 -14,0z"/>
+    <path android:fillColor="#77E7A69A" android:pathData="M120,84 a7,5 0 1,0 14,0 a7,5 0 1,0 -14,0z"/>
+    <!-- bal çömleği -->
+    <path android:fillColor="#C98B4E" android:pathData="M70,124 C62,134 62,160 70,170 C78,178 122,178 130,170 C138,160 138,134 130,124 Z"/>
+    <path android:fillColor="#B07440" android:pathData="M66,118 L134,118 C137,118 138,121 136,124 L64,124 C62,121 63,118 66,118 Z"/>
+    <!-- çömlekten taşan bal -->
+    <path android:fillColor="#F7C95C" android:pathData="M68,118 C72,108 128,108 132,118 L130,124 L120,124 C120,132 113,132 113,124 L95,124 C95,138 86,138 86,124 L70,124 Z"/>
+    <path android:fillColor="#88FFFFFF" android:pathData="M80,114 C86,111 92,111 96,112"/>
+    <!-- etiket -->
+    <path android:fillColor="#FFF4DA" android:pathData="M78,141 L122,141 C125,141 126,142 126,145 L126,158 C126,161 125,162 122,162 L78,162 C75,162 74,161 74,158 L74,145 C74,142 75,141 78,141 Z"/>
+    <!-- "HUNNY" yazısı -->
+    <path android:strokeColor="#7A4E26" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M79,146 L79,157 M85,146 L85,157 M79,151.5 L85,151.5
+                          M88,146 L88,154 Q88,157 91,157 Q94,157 94,154 L94,146
+                          M97,157 L97,146 L103,157 L103,146
+                          M106,157 L106,146 L112,157 L112,146
+                          M115,146 L118,151.5 L121,146 M118,151.5 L118,157"/>
+    <!-- çömleği saran kollar -->
+    <path android:fillColor="#E2A33F" android:pathData="M52,138 C50,124 60,116 70,124 C76,130 76,148 70,156 C62,164 54,152 52,138 Z"/>
+    <path android:fillColor="#E2A33F" android:pathData="M148,138 C150,124 140,116 130,124 C124,130 124,148 130,156 C138,164 146,152 148,138 Z"/>
+    <!-- arı -->
+    <group android:translateX="146" android:translateY="8">
+        <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="1" android:pathData="M12,10 C8,2 2,4 4,10 C5,13 9,13 12,12 Z"/>
+        <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="1" android:pathData="M16,10 C20,2 27,4 25,10 C24,13 20,13 16,12 Z"/>
+        <path android:fillColor="#F3D58A" android:strokeColor="#594735" android:strokeWidth="1.2" android:pathData="M4,17 C4,12 10,10 15,10 C22,10 27,13 27,17 C27,21 22,24 15,24 C10,24 4,22 4,17 Z"/>
+        <path android:fillColor="#594735" android:pathData="M13,10.5 L16,10.5 L16,23.5 L13,23.5 Z M19,11 L21.5,11.8 L21.5,22.2 L19,23 Z"/>
+        <path android:fillColor="#594735" android:pathData="M8,16 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0z"/>
+    </group>
+</vector>

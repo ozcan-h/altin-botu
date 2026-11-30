@@ -127,7 +127,7 @@ fun LockScreen(vm: LockViewModel = hiltViewModel()) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Image(painterResource(R.drawable.art_honey_jar), null, Modifier.size(110.dp))
+        com.honeyday.app.ui.components.PoohPicture(settings?.headerImageVersion, 130.dp)
         Spacer(Modifier.height(12.dp))
         Text("HoneyDay kilitli", style = MaterialTheme.typography.headlineSmall)
         Text("Devam etmek için PIN'ini gir", style = MaterialTheme.typography.bodyMedium, color = HoneyColors.TextSoft)

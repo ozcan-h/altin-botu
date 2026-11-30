@@ -71,7 +71,7 @@ fun BudgetScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val totalSpent = statuses.sumOf { it.spent }
 
     Scaffold(
-        topBar = { HoneyTopBar("Aylık bütçe", onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar("Aylık bütçe", onBack = com.honeyday.app.ui.tabAwareBack(nav, com.honeyday.app.ui.navigation.Routes.BUDGETS)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { editing = null to null }, containerColor = HoneyColors.Honey,

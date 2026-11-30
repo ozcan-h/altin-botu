@@ -44,6 +44,28 @@ class SettingsViewModel @Inject constructor(
     fun setLockTimeout(seconds: Int) = viewModelScope.launch { prefs.setLockTimeout(seconds) }
     fun setSecureScreen(enabled: Boolean) = viewModelScope.launch { prefs.setSecureScreen(enabled) }
 
+    fun setTab(slot: Int, option: com.honeyday.app.ui.navigation.TabOption) = viewModelScope.launch {
+        val current = com.honeyday.app.ui.navigation.TabOption.parse(settings.value.bottomTabs).toMutableList()
+        val existing = current.indexOf(option)
+        if (existing >= 0) current[existing] = current[slot] // seçilen sekme zaten başka yuvadaysa yer değiştir
+        current[slot] = option
+        prefs.setBottomTabs(current.joinToString(",") { it.name })
+    }
+
+    fun resetTabs() = viewModelScope.launch {
+        prefs.setBottomTabs(com.honeyday.app.ui.navigation.TabOption.DEFAULT.joinToString(",") { it.name })
+    }
+
+    fun setHeaderImage(context: android.content.Context, uri: Uri) = runBusy("Görsel ayarlandı 🍯") {
+        withContext(Dispatchers.IO) { com.honeyday.app.settings.HeaderImageStore.save(context, uri) }
+        prefs.setHeaderImageVersion(System.currentTimeMillis())
+    }
+
+    fun clearHeaderImage(context: android.content.Context) = runBusy("Varsayılan ayıcık görseline dönüldü") {
+        withContext(Dispatchers.IO) { com.honeyday.app.settings.HeaderImageStore.clear(context) }
+        prefs.setHeaderImageVersion(null)
+    }
+
     fun removePin() = launchSafe("PIN kilidi kapatıldı") { prefs.clearPin(); lockManager.unlock() }
 
     suspend fun savePin(pin: String) {

@@ -73,7 +73,7 @@ fun RemindersScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) 
     val done = s.reminders.filter { it.isCompleted }.sortedByDescending { it.completedAt ?: 0 }
 
     Scaffold(
-        topBar = { HoneyTopBar("Hatırlatıcılar", onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar("Hatırlatıcılar", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.REMINDERS)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.reminderEdit()) }, containerColor = HoneyColors.Honey,

@@ -72,7 +72,7 @@ import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 @Composable
 fun ReportsScreen(nav: NavController, vm: ReportsViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
-    Scaffold(topBar = { HoneyTopBar("Aylık raporlar") }, containerColor = HoneyColors.Background) { padding ->
+    Scaffold(topBar = { HoneyTopBar("Aylık raporlar", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.REPORTS)) }, containerColor = HoneyColors.Background) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),

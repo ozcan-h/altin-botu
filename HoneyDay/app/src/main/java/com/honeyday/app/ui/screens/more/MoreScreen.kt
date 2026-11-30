@@ -41,6 +41,10 @@ import androidx.navigation.NavController
 import com.honeyday.app.R
 import com.honeyday.app.core.Money
 import com.honeyday.app.ui.FinanceViewModel
+import com.honeyday.app.ui.navigateTab
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.BarChart
 import com.honeyday.app.ui.components.HoneyCard
 import com.honeyday.app.ui.components.HoneyTopBar
 import com.honeyday.app.ui.components.IconBadge
@@ -53,7 +57,11 @@ private data class MenuItem(val title: String, val subtitle: String, val icon: I
 fun MoreScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val s by vm.snapshot.collectAsStateWithLifecycle()
     val today = com.honeyday.app.core.DateUtils.today()
+    val tabRoutes = com.honeyday.app.ui.LocalTabRoutes.current
     val items = listOf(
+        MenuItem("İşlem geçmişi", "${s.transactions.size + s.cardTransactions.size} kayıt", Icons.AutoMirrored.Rounded.ReceiptLong, HoneyColors.Honey, Routes.TRANSACTIONS),
+        MenuItem("Takvim", "Aylık, haftalık, günlük", Icons.Rounded.CalendarMonth, HoneyColors.Lavender, Routes.CALENDAR),
+        MenuItem("Raporlar", "Grafikler ve karşılaştırma", Icons.Rounded.BarChart, HoneyColors.Positive, Routes.REPORTS),
         MenuItem("Hesaplar", "${s.accounts.count { !it.isArchived }} hesap • ${Money.format(s.accountsWithBalance.sumOf { it.balance })}", Icons.Rounded.AccountBalance, HoneyColors.Honey, Routes.ACCOUNTS),
         MenuItem("Kredi kartları", "${s.cards.count { !it.isArchived }} kart • ${Money.format(s.cardSummaries(today).sumOf { it.currentDebt })}", Icons.Rounded.CreditCard, HoneyColors.Lavender, Routes.CARDS),
         MenuItem("Borçlar", Money.format(s.debtSummaries.sumOf { it.remaining }), Icons.Rounded.Handshake, HoneyColors.Negative, Routes.DEBTS),
@@ -78,12 +86,12 @@ fun MoreScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(painterResource(R.drawable.art_tree), null, Modifier.size(64.dp))
                         Spacer(Modifier.size(12.dp))
-                        Text("Yüz Dönümlük Cüzdan 🌳\nTüm modüller tek dokunuş uzağında.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Yüz Dönümlük Orman 🌳\nTüm modüller burada. Alt menüdeki sekmeleri Ayarlar > Alt menü bölümünden değiştirebilirsin.", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             items(items) { m ->
-                HoneyCard(onClick = { nav.navigate(m.route) }) {
+                HoneyCard(onClick = { if (m.route in tabRoutes) nav.navigateTab(m.route) else nav.navigate(m.route) }) {
                     IconBadge(m.icon, m.tint)
                     Spacer(Modifier.height(10.dp))
                     Text(m.title, style = MaterialTheme.typography.titleSmall)

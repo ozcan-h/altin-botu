@@ -95,7 +95,7 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                 EmptyState(
                     "Kovan henüz boş 🐝",
                     "Başlamak için banka hesabını veya nakit cüzdanını ekle. Ayarlardan demo verilerini de yükleyebilirsin.",
-                    image = R.drawable.art_bee, actionLabel = "Hesap ekle", onAction = { nav.navigate(Routes.accountEdit()) },
+                    image = R.drawable.art_pooh_bear, actionLabel = "Hesap ekle", onAction = { nav.navigate(Routes.accountEdit()) },
                 )
             }
         }
@@ -183,26 +183,31 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
 
 @Composable
 private fun Greeting(state: HomeState) {
-    Box(
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(HoneyColors.Honey, Color(0xFFF7E3AE), HoneyColors.HoneyLight)))
-            .padding(20.dp),
+            .background(Brush.linearGradient(listOf(HoneyColors.Honey, Color(0xFFF7E3AE), HoneyColors.HoneyLight))),
     ) {
-        Image(
-            painterResource(R.drawable.art_honeycomb), null,
-            Modifier.size(90.dp).align(Alignment.TopEnd).offset(x = 24.dp, y = (-20).dp),
-            alpha = 0.35f,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Hello ${state.userName}! 🍯", style = MaterialTheme.typography.headlineSmall)
-                Text("Bugün finansal durumun nasıl?", style = MaterialTheme.typography.bodyMedium, color = HoneyColors.BrownDark)
-                Spacer(Modifier.height(14.dp))
-                Text("Net finansal durum", style = MaterialTheme.typography.labelMedium, color = HoneyColors.BrownDark)
-                AmountText(state.netWorth.net, style = MaterialTheme.typography.headlineMedium)
-                Text(DateUtils.formatDayWithName(DateUtils.today()), style = MaterialTheme.typography.labelSmall, color = HoneyColors.BrownDark)
+        com.honeyday.app.ui.components.HoneyDrip(color = HoneyColors.HoneyDeep.copy(alpha = 0.85f))
+        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 20.dp)) {
+            Image(
+                painterResource(R.drawable.art_honeycomb), null,
+                Modifier.size(80.dp).align(Alignment.BottomEnd).offset(x = 20.dp, y = 24.dp),
+                alpha = 0.3f,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Hello ${state.userName}! 🍯", style = MaterialTheme.typography.headlineSmall)
+                    Text("Bugün finansal durumun nasıl?", style = MaterialTheme.typography.bodyMedium, color = HoneyColors.BrownDark)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Net finansal durum", style = MaterialTheme.typography.labelMedium, color = HoneyColors.BrownDark)
+                    AmountText(state.netWorth.net, style = MaterialTheme.typography.headlineMedium)
+                    Text(DateUtils.formatDayWithName(DateUtils.today()), style = MaterialTheme.typography.labelSmall, color = HoneyColors.BrownDark)
+                    Spacer(Modifier.height(6.dp))
+                    Text(com.honeyday.app.ui.components.PoohMessages.forDay(), style = MaterialTheme.typography.bodySmall, color = HoneyColors.BrownDark)
+                }
+                Spacer(Modifier.width(8.dp))
+                com.honeyday.app.ui.components.PoohPicture(state.headerImageVersion, 112.dp)
             }
-            Image(painterResource(R.drawable.art_bear), null, Modifier.size(92.dp))
         }
     }
 }

@@ -58,8 +58,10 @@ private enum class TxFilter(val label: String, val kinds: Set<EntryKind>) {
     INCOME("Gelir", setOf(EntryKind.INCOME)),
     EXPENSE("Gider", setOf(EntryKind.EXPENSE, EntryKind.CARD_PURCHASE)),
     TRANSFER("Transfer", setOf(EntryKind.TRANSFER)),
+    ACCOUNT("Hesap/Bakiye", setOf(EntryKind.OPENING_BALANCE, EntryKind.TRANSFER)),
     CARD("Kart", setOf(EntryKind.CARD_PURCHASE, EntryKind.CARD_REFUND, EntryKind.CARD_PAYMENT)),
-    DEBT("Borç/Alacak", setOf(EntryKind.DEBT_PAYMENT, EntryKind.COLLECTION)),
+    DEBT("Borç/Alacak", setOf(EntryKind.DEBT_PAYMENT, EntryKind.COLLECTION, EntryKind.DEBT_RECEIVED, EntryKind.LENT)),
+    SAVINGS("Birikim", setOf(EntryKind.SAVINGS)),
 }
 
 @Composable
@@ -84,7 +86,7 @@ fun TransactionsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel(
     val categories: List<CategoryEntity?> = listOf(null) + s.categories.filter { it.kind != com.honeyday.app.data.db.CategoryKind.DEBT }
 
     Scaffold(
-        topBar = { HoneyTopBar("İşlem geçmişi") },
+        topBar = { HoneyTopBar("İşlem geçmişi", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.TRANSACTIONS)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             Box {
@@ -124,7 +126,7 @@ fun TransactionsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel(
                     DropdownField(
                         "Kategori", categories, categories.firstOrNull { it?.id == categoryId },
                         { categoryId = it?.id }, { it?.let { c -> "${c.name} (${if (c.kind.name == "INCOME") "gelir" else "gider"})" } ?: "Tüm kategoriler" },
-                        Modifier.weight(1f),
+                        Modifier.weight(1f), placeholder = "Tüm kategoriler",
                     )
                 }
             }
@@ -148,7 +150,7 @@ fun TransactionsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel(
                 }
                 item {
                     Spacer(Modifier.height(4.dp))
-                    Text("${entries.size} hareket • Transferler, kart ve borç ödemeleri gelir/gider toplamına dahil edilmez.",
+                    Text("${entries.size} hareket • Açılış bakiyeleri, transferler, kart/borç ödemeleri ve birikimler gelir/gider toplamına dahil edilmez.",
                         style = MaterialTheme.typography.bodySmall)
                 }
             }

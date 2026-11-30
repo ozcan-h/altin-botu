@@ -15,6 +15,8 @@ enum class EntryKind(val label: String) {
     DEBT_PAYMENT("Borç ödemesi"),
     LENT("Verilen borç"),
     COLLECTION("Tahsilat"),
+    OPENING_BALANCE("Açılış bakiyesi"),
+    SAVINGS("Birikim"),
 }
 
 /**
@@ -76,12 +78,36 @@ object Ledger {
             out += LedgerEntry("rc${c.id}", EntryKind.COLLECTION, c.id, c.receivableId, "${r?.debtor ?: "Alacak"} - tahsilat",
                 c.accountId?.let { s.accountById[it]?.name } ?: "Hesapsız tahsilat", c.amount, c.date, null, true, c.date.toEpochDay())
         }
+        // Hesap açılış bakiyeleri (bakiye yükleme)
+        s.accounts.filter { it.initialBalance != 0L }.forEach { a ->
+            out += LedgerEntry("ob${a.id}", EntryKind.OPENING_BALANCE, a.id, a.id, "${a.name} - açılış bakiyesi",
+                "${a.bankName} • Başlangıç bakiyesi", a.initialBalance, a.createdAt, null, true, 0)
+        }
+        // Yeni borç ve alacak kayıtları
+        s.debts.forEach { d ->
+            out += LedgerEntry("d${d.id}", EntryKind.DEBT_RECEIVED, d.id, d.id, "${d.creditor} - yeni borç",
+                d.accountId?.let { "→ ${s.accountById[it]?.name}" } ?: "Borç kaydı", d.amount, d.date, null, true, d.createdAt)
+        }
+        s.receivables.forEach { r ->
+            out += LedgerEntry("r${r.id}", EntryKind.LENT, r.id, r.id, "${r.debtor} - yeni alacak",
+                r.accountId?.let { "${s.accountById[it]?.name} →" } ?: "Alacak kaydı", r.amount, r.date, null, true, r.createdAt)
+        }
+        // Birikim hareketleri (sanal; bakiyeyi etkilemez)
+        val goalById = s.goals.associateBy { it.id }
+        s.savingsTransactions.forEach { t ->
+            out += LedgerEntry("s${t.id}", EntryKind.SAVINGS, t.id, t.goalId,
+                "${goalById[t.goalId]?.name ?: "Birikim"} - ${if (t.amount > 0) "birikime ekleme" else "birikimden çekme"}",
+                "Birikim hedefi" + if (t.note.isNotBlank()) " • ${t.note}" else "", t.amount, t.date, null, true, t.date.toEpochDay())
+        }
         return out.sortedWith(compareByDescending<LedgerEntry> { it.date }.thenByDescending { it.createdAt })
     }
 
     /** Bir hesabın bakiyesini etkileyen tüm hareketler (tutar = bakiyeye etkisi). */
     fun forAccount(s: FinanceSnapshot, accountId: Long): List<LedgerEntry> {
         val out = ArrayList<LedgerEntry>()
+        s.accountById[accountId]?.takeIf { it.initialBalance != 0L }?.let { a ->
+            out += LedgerEntry("ob${a.id}", EntryKind.OPENING_BALANCE, a.id, a.id, "Açılış bakiyesi", "Başlangıç bakiyesi", a.initialBalance, a.createdAt, null, true, 0)
+        }
         s.transactions.forEach { t ->
             when {
                 t.type == TxType.INCOME && t.accountId == accountId ->

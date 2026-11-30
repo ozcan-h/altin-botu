@@ -110,7 +110,7 @@ fun ObligationListScreen(nav: NavController, mode: ObligationMode, vm: FinanceVi
     val edit = if (mode == ObligationMode.DEBT) Routes.debtEdit() else Routes.receivableEdit()
 
     Scaffold(
-        topBar = { HoneyTopBar(mode.title, onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar(mode.title, onBack = com.honeyday.app.ui.tabAwareBack(nav, if (mode == ObligationMode.DEBT) Routes.DEBTS else Routes.RECEIVABLES)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate(edit) }, containerColor = HoneyColors.Honey,

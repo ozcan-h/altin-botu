@@ -41,6 +41,7 @@ data class HomeState(
     val goals: List<GoalProgress> = emptyList(),
     val budgetAlerts: List<BudgetStatus> = emptyList(),
     val showBackupWarning: Boolean = false,
+    val headerImageVersion: Long? = null,
 )
 
 @HiltViewModel
@@ -72,6 +73,7 @@ class HomeViewModel @Inject constructor(
             goals = s.goalProgress.filter { !it.isReached }.take(3).ifEmpty { s.goalProgress.take(2) },
             budgetAlerts = BudgetCalculator.statuses(s.budgets, s.categories, spending).filter { it.level != BudgetLevel.OK },
             showBackupWarning = !s.isEmpty && backupOld && !dismissedRecently,
+            headerImageVersion = settings.headerImageVersion,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
 

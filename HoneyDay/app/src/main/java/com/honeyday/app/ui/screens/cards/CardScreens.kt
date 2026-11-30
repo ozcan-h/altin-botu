@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
@@ -117,7 +118,7 @@ fun CardsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val active = summaries.filter { !it.card.isArchived }
     val archived = summaries.filter { it.card.isArchived }
     Scaffold(
-        topBar = { HoneyTopBar("Kredi kartları", onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar("Kredi kartları", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.CARDS)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.cardEdit()) }, containerColor = HoneyColors.Honey,
@@ -333,36 +334,17 @@ fun CardDetailScreen(nav: NavController, id: Long, vm: FinanceViewModel = hiltVi
     }
 
     if (payDialog && sm != null) {
-        var accountId by remember { mutableStateOf(s.accounts.firstOrNull { !it.isArchived }?.id) }
-        var presetKey by remember { mutableStateOf(0) }
-        val accounts = s.accounts.filter { !it.isArchived }
-        androidx.compose.runtime.key(presetKey) {
-            val preset = when (presetKey) { 1 -> sm.remainingStatementDebt; 2 -> sm.minimumPayment; 3 -> sm.usedLimit; else -> null }
-            AmountDialog(
-                title = "Kart ödemesi",
-                confirmLabel = "Öde",
-                initialAmount = preset?.takeIf { it > 0 },
-                onDismiss = { payDialog = false },
-                onConfirm = { amount, date, note ->
-                    val acc = accountId
-                    if (acc == null) vm.launchSafe { throw com.honeyday.app.data.repository.FinanceException("Ödeme yapılacak hesabı seçin") }
-                    else {
-                        vm.launchSafe("Ödeme kaydedildi. Kart borcu ve hesap bakiyesi güncellendi.") {
-                            vm.repo.payCard(CardPaymentEntity(cardId = id, accountId = acc, amount = amount, date = date, note = note))
-                        }
-                        payDialog = false
-                    }
-                },
-            ) {
-                ChipRow {
-                    HoneyChip("Dönem borcu", presetKey == 1, { presetKey = 1 })
-                    HoneyChip("Asgari", presetKey == 2, { presetKey = 2 })
-                    HoneyChip("Tüm borç", presetKey == 3, { presetKey = 3 })
+        CardPaymentDialog(
+            summary = sm,
+            accounts = s.accounts.filter { !it.isArchived },
+            onDismiss = { payDialog = false },
+            onPay = { accountId, amount, date, note ->
+                payDialog = false
+                vm.launchSafe("Ödeme kaydedildi. Kart borcu ve hesap bakiyesi güncellendi.") {
+                    vm.repo.payCard(CardPaymentEntity(cardId = id, accountId = accountId, amount = amount, date = date, note = note))
                 }
-                DropdownField("Ödenen hesap", accounts, accounts.firstOrNull { it.id == accountId }, { accountId = it.id }, { "${it.name} • ${it.bankName}" })
-                Text("Kart ödemesi gider değildir; hesabından karta borç kapatma (transfer) olarak kaydedilir.", style = MaterialTheme.typography.bodySmall)
-            }
-        }
+            },
+        )
     }
     deletePayment?.let { p ->
         ConfirmDialog("Ödeme silinsin mi?", "${Money.format(p.amount)} tutarındaki ödeme silinecek; kart borcu ve hesap bakiyesi geri alınacak.",
@@ -438,4 +420,75 @@ fun CardTransactionEditScreen(nav: NavController, cardId: Long, id: Long, initia
     }
     if (confirmDelete) ConfirmDialog("Kayıt silinsin mi?", "Kart borcu ve gider toplamları otomatik güncellenecek.",
         onConfirm = { vm.launchSafe("Silindi", closeOnSuccess = true) { vm.repo.deleteCardTransaction(id) } }, onDismiss = { confirmDelete = false })
+}
+
+
+/**
+ * Kart ödemesi: istenen herhangi bir tutar yazılabilir; "Dönem borcu", "Asgari" ve "Tüm borç"
+ * yalnızca tutar alanını dolduran kısayollardır.
+ */
+@Composable
+internal fun CardPaymentDialog(
+    summary: CardSummary,
+    accounts: List<com.honeyday.app.data.db.AccountEntity>,
+    onDismiss: () -> Unit,
+    onPay: (accountId: Long, amount: Long, date: LocalDate, note: String) -> Unit,
+) {
+    var amount by rememberSaveable { mutableStateOf("") }
+    var dateDay by rememberSaveable { mutableStateOf(DateUtils.today().toEpochDay()) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var accountId by rememberSaveable { mutableStateOf(accounts.firstOrNull()?.id) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val parsed = Money.parse(amount)
+    val presets = listOf(
+        "Dönem borcu" to summary.remainingStatementDebt,
+        "Asgari" to summary.minimumPayment,
+        "Tüm borç" to summary.usedLimit,
+    ).filter { it.second > 0 }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = HoneyColors.Background,
+        title = { Text("Kart ödemesi") },
+        text = {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LabelValue("Güncel borç", Money.format(summary.currentDebt))
+                LabelValue("Kalan dönem borcu", Money.format(summary.remainingStatementDebt))
+                LabelValue("Kalan asgari ödeme", Money.format(summary.minimumPayment))
+                MoneyField(amount, { amount = it; error = null }, label = "Ödenecek tutar (istediğin tutarı yaz)", error = error)
+                if (presets.isNotEmpty()) {
+                    Text("Hızlı seçim", style = MaterialTheme.typography.labelMedium)
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        presets.forEach { (label, value) ->
+                            HoneyChip("$label • ${Money.format(value)}", parsed == value, { amount = Money.toInput(value); error = null })
+                        }
+                    }
+                }
+                DropdownField("Ödenen hesap", accounts, accounts.firstOrNull { it.id == accountId }, { accountId = it.id }, { "${it.name} • ${it.bankName}" })
+                DateField("Ödeme tarihi", LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } })
+                HoneyTextField(note, { note = it }, "Not (opsiyonel)")
+                if (parsed != null && parsed > summary.usedLimit && summary.usedLimit >= 0) {
+                    Text("Tutar güncel borçtan fazla; fark karta alacak bakiyesi olarak kalır.", style = MaterialTheme.typography.bodySmall, color = HoneyColors.NegativeDark)
+                }
+                Text("Kart ödemesi gider değildir; hesabından karta borç kapatma olarak kaydedilir.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                val acc = accountId
+                when {
+                    parsed == null || parsed <= 0 -> error = "Geçerli bir tutar girin"
+                    acc == null -> error = "Önce bir hesap ekleyin / seçin"
+                    else -> onPay(acc, parsed, LocalDate.ofEpochDay(dateDay), note.trim())
+                }
+            }) { Text("Öde", fontWeight = FontWeight.Bold, color = HoneyColors.Brown) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
 }

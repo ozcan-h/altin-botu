@@ -77,7 +77,7 @@ fun RecurringScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) 
     val monthlyTotal = active.filter { it.repeat == RepeatType.MONTHLY }.sumOf { it.amount }
 
     Scaffold(
-        topBar = { HoneyTopBar("Düzenli ödemeler", onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar("Düzenli ödemeler", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.RECURRING)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.recurringEdit()) }, containerColor = HoneyColors.Honey,

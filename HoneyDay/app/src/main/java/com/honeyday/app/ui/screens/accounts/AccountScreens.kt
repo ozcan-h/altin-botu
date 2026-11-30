@@ -79,7 +79,7 @@ fun AccountsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val active = list.filter { !it.account.isArchived }
     val archived = list.filter { it.account.isArchived }
     Scaffold(
-        topBar = { HoneyTopBar("Hesaplar & Nakit", onBack = { nav.popBackStack() }) {
+        topBar = { HoneyTopBar("Hesaplar & Nakit", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.ACCOUNTS)) {
             IconButton(onClick = { nav.navigate(Routes.transactionEdit("TRANSFER")) }) { Icon(Icons.Rounded.SwapHoriz, "Transfer") }
         } },
         containerColor = HoneyColors.Background,

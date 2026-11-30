@@ -96,6 +96,9 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
         if (uri != null) vm.readBackup(uri)
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) vm.setHeaderImage(context, uri)
+    }
 
     Scaffold(topBar = { HoneyTopBar("Ayarlar", onBack = { nav.popBackStack() }) }, containerColor = HoneyColors.Background) { padding ->
         LazyColumn(
@@ -110,6 +113,40 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                 HoneyCard {
                     HoneyTextField(name, { name = it.take(24) }, "Sana nasıl hitap edelim?")
                     TextButton(onClick = { vm.setName(name) }) { Text("Kaydet", color = HoneyColors.Brown) }
+                }
+            }
+
+            item { SectionHeader("Görünüm") }
+            item {
+                HoneyCard {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        com.honeyday.app.ui.components.PoohPicture(settings.headerImageVersion, 72.dp)
+                        Spacer(Modifier.padding(6.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Ana sayfa ve kilit ekranı görseli", style = MaterialTheme.typography.titleSmall)
+                            Text("Galerinden sevdiğin bir resmi (ör. kendi Pooh görselin) seçebilirsin. Resim yalnızca bu cihazda saklanır.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = {
+                        vm.lockManager.suppressNextLock()
+                        pickImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, Modifier.fillMaxWidth(), enabled = !busy) { Text("🖼️ Galeriden görsel seç") }
+                    if (settings.headerImageVersion != null) OutlinedButton(onClick = { vm.clearHeaderImage(context) }, Modifier.fillMaxWidth()) {
+                        Text("Varsayılan ayıcık görseline dön")
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Alt menü sekmeleri", style = MaterialTheme.typography.titleSmall)
+                    Text("Ana Sayfa ve Menü sabittir; aradaki 3 sekmeyi istediğin modüllerle değiştirebilirsin.", style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(6.dp))
+                    val selected = com.honeyday.app.ui.navigation.TabOption.parse(settings.bottomTabs)
+                    selected.forEachIndexed { slot, option ->
+                        DropdownField("${slot + 1}. sekme", com.honeyday.app.ui.navigation.TabOption.configurable, option,
+                            { vm.setTab(slot, it) }, { it.label })
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    TextButton(onClick = { vm.resetTabs() }) { Text("Varsayılana dön (İşlemler, Hesaplar, Kartlar)", color = HoneyColors.Brown) }
                 }
             }
 

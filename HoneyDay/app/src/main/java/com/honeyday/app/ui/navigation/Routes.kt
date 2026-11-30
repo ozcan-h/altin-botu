@@ -6,6 +6,14 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object Routes {
@@ -66,10 +74,32 @@ object Routes {
     const val CATEGORIES = "categories"
 }
 
-enum class BottomTab(val route: String, val label: String, val icon: ImageVector) {
-    HOME(Routes.HOME, "Ana Sayfa", Icons.Rounded.Home),
+/** Alt menüde gösterilebilecek sekmeler. Ana Sayfa ve Menü sabittir; aradaki 3 sekme kullanıcı seçimidir. */
+enum class TabOption(val route: String, val label: String, val icon: ImageVector, val fixed: Boolean = false) {
+    HOME(Routes.HOME, "Ana Sayfa", Icons.Rounded.Home, fixed = true),
     TRANSACTIONS(Routes.TRANSACTIONS, "İşlemler", Icons.AutoMirrored.Rounded.ReceiptLong),
+    ACCOUNTS(Routes.ACCOUNTS, "Hesaplar", Icons.Rounded.AccountBalance),
+    CARDS(Routes.CARDS, "Kartlar", Icons.Rounded.CreditCard),
     CALENDAR(Routes.CALENDAR, "Takvim", Icons.Rounded.CalendarMonth),
     REPORTS(Routes.REPORTS, "Raporlar", Icons.Rounded.BarChart),
-    MORE(Routes.MORE, "Menü", Icons.Rounded.GridView),
+    DEBTS(Routes.DEBTS, "Borçlar", Icons.Rounded.Handshake),
+    RECEIVABLES(Routes.RECEIVABLES, "Alacaklar", Icons.Rounded.Payments),
+    BUDGETS(Routes.BUDGETS, "Bütçe", Icons.Rounded.PieChart),
+    SAVINGS(Routes.SAVINGS, "Birikim", Icons.Rounded.Savings),
+    RECURRING(Routes.RECURRING, "Düzenli", Icons.Rounded.Repeat),
+    REMINDERS(Routes.REMINDERS, "Hatırlatma", Icons.Rounded.NotificationsActive),
+    MORE(Routes.MORE, "Menü", Icons.Rounded.GridView, fixed = true);
+
+    companion object {
+        const val SLOT_COUNT = 3
+        val configurable = entries.filter { !it.fixed }
+        val DEFAULT = listOf(TRANSACTIONS, ACCOUNTS, CARDS)
+
+        fun parse(csv: String?): List<TabOption> {
+            val list = csv?.split(',')?.mapNotNull { n -> configurable.firstOrNull { it.name == n } }?.distinct().orEmpty()
+            return if (list.size == SLOT_COUNT) list else DEFAULT
+        }
+
+        fun bar(selected: List<TabOption>): List<TabOption> = listOf(HOME) + selected + MORE
+    }
 }

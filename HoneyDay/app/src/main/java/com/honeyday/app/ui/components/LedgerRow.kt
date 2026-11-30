@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -24,6 +25,8 @@ fun LedgerRow(entry: LedgerEntry, snapshot: FinanceSnapshot, onClick: (() -> Uni
         EntryKind.CARD_PAYMENT -> Icons.Rounded.CreditCard to HoneyColors.Lavender
         EntryKind.DEBT_PAYMENT, EntryKind.DEBT_RECEIVED -> Icons.Rounded.Handshake to HoneyColors.Negative
         EntryKind.COLLECTION, EntryKind.LENT -> Icons.Rounded.Payments to HoneyColors.Positive
+        EntryKind.OPENING_BALANCE -> Icons.Rounded.AccountBalance to HoneyColors.Honey
+        EntryKind.SAVINGS -> Icons.Rounded.Savings to HoneyColors.HoneyDeep
         else -> (cat?.let { CategoryVisuals.icon(it.iconKey) } ?: Icons.Rounded.AccountBalance) to
             CategoryVisuals.color(cat?.iconKey, cat?.id ?: 0)
     }
@@ -52,5 +55,7 @@ fun NavController.openLedgerEntry(e: LedgerEntry) {
         EntryKind.CARD_PAYMENT -> navigate(Routes.cardDetail(e.parentId ?: 0))
         EntryKind.DEBT_PAYMENT, EntryKind.DEBT_RECEIVED -> navigate(Routes.debtDetail(e.parentId ?: 0))
         EntryKind.COLLECTION, EntryKind.LENT -> navigate(Routes.receivableDetail(e.parentId ?: 0))
+        EntryKind.OPENING_BALANCE -> navigate(Routes.accountDetail(e.refId))
+        EntryKind.SAVINGS -> navigate(Routes.savingsDetail(e.parentId ?: 0))
     }
 }

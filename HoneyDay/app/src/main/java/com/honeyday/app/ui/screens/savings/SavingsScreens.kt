@@ -72,7 +72,7 @@ fun SavingsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
     val s by vm.snapshot.collectAsStateWithLifecycle()
     val goals = s.goalProgress
     Scaffold(
-        topBar = { HoneyTopBar("Birikim hedefleri", onBack = { nav.popBackStack() }) },
+        topBar = { HoneyTopBar("Birikim hedefleri", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.SAVINGS)) },
         containerColor = HoneyColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.savingsEdit()) }, containerColor = HoneyColors.Honey,
@@ -88,7 +88,7 @@ fun SavingsScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
                 InfoBanner("Birikim hedefleri sanal kumbaralardır: banka bakiyeni değiştirmez ve net varlığa ikinci kez eklenmez.", emoji = "🍯")
             }
             if (s.loaded && goals.isEmpty()) item {
-                EmptyState("Henüz hedef yok", "Telefon, tatil, acil durum fonu... Bir hedef belirle ve kavanozu bal ile doldur!",
+                EmptyState("Henüz hedef yok", "Telefon, tatil, acil durum fonu... Bir hedef belirle ve kavanozu bal ile doldur!", image = R.drawable.art_balloon,
                     actionLabel = "Hedef ekle", onAction = { nav.navigate(Routes.savingsEdit()) })
             }
             items(goals, key = { it.goal.id }) { g ->

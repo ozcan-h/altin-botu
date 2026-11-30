@@ -101,7 +101,7 @@ fun CalendarScreen(nav: NavController, vm: FinanceViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            HoneyTopBar("Takvim") {
+            HoneyTopBar("Takvim", onBack = com.honeyday.app.ui.tabAwareBack(nav, Routes.CALENDAR)) {
                 IconButton(onClick = { selectedDay = today.toEpochDay() }) { Icon(Icons.Rounded.Today, "Bugün") }
                 IconButton(onClick = { nav.navigate(Routes.REMINDERS) }) { Icon(Icons.AutoMirrored.Rounded.List, "Hatırlatıcılar") }
             }

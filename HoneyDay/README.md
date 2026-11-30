@@ -4,7 +4,10 @@ Pooh / Hundred Acre Wood atmosferinde, **tamamen çevrimdışı** çalışan ki�
 
 Gelir/gider, banka hesapları ve nakit, kredi kartları, borç/alacak, düzenli ödemeler, bütçe, birikim hedefleri, takvim/hatırlatıcılar, aylık raporlar, PIN/parmak izi kilidi ve şifreli yedekleme tek uygulamada.
 
-> Telifli karakter görseli kullanılmamıştır. Bal kavanozu, arı, petek, ayıcık ve ağaç çizimleri bu proje için özgün olarak hazırlanmış vektör (XML) asset'lerdir (`app/src/main/res/drawable/art_*.xml`).
+> **Pooh görselleri hakkında:** Disney'in Winnie the Pooh çizimleri telifli ve tescilli olduğu için uygulamaya gömülmedi.
+> Bunun yerine 1926 tarihli orijinal kitabın kamu malı motiflerinden ("HUNNY" bal çömleği, mavi balon, arılar, Yüz Dönümlük Orman)
+> esinlenen **özgün** çizimler kullanıldı (`app/src/main/res/drawable/art_*.xml`). Ayrıca **Ayarlar > Görünüm > Galeriden görsel seç**
+> ile kullanıcı kendi sevdiği görseli (ör. kendi Pooh resmi) ana sayfaya ve kilit ekranına koyabilir; görsel yalnızca cihazda saklanır.
 
 | Ana sayfa | Raporlar | Kart detayı | Takvim |
 |---|---|---|---|
@@ -17,11 +20,12 @@ Ekran görüntüleri, demo verisiyle `ScreenRenderTest` (Robolectric) tarafında
 ## 1. Kurulum
 
 ### Hazır APK
-`dist/HoneyDay-1.0.0.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
-Telefona kopyalayıp "bilinmeyen kaynaklardan yükleme" iznini vererek kurabilirsiniz.
+`dist/HoneyDay-1.1.0.apk` — R8 ile küçültülmüş release derlemesi (arm64-v8a, armeabi-v7a, x86_64).
+Telefona kopyalayıp "bilinmeyen kaynaklardan yükleme" iznini vererek kurabilirsiniz. 1.0.0 kuruluysa üzerine güncelleme olarak kurulur, veriler korunur.
 
-> APK, yerel derleme kolaylığı için **debug anahtarıyla imzalıdır**. Kalıcı kullanımda kendi anahtarınızla imzalayın
-> (aşağıya bakın). İmza anahtarı değişirse uygulama güncelleme olarak kurulamaz; önce yedek alıp kaldırmanız gerekir.
+> APK, projedeki sabit `keystore/debug.keystore` anahtarıyla imzalanır; böylece her yeni sürüm öncekinin üzerine kurulabilir.
+> Uygulamayı başkalarıyla dağıtacaksanız kendi gizli anahtarınızı oluşturun. İmza anahtarı değişirse uygulama güncelleme
+> olarak kurulamaz; önce yedek alıp kaldırmanız gerekir.
 
 ### Kaynaktan derleme
 Gereksinimler: Android Studio (Ladybug veya üzeri) ya da JDK 17+ ve Android SDK 35.
@@ -35,8 +39,7 @@ cd HoneyDay
 
 Android Studio'da **File > Open > HoneyDay** klasörünü açmanız yeterlidir.
 
-Kendi imza anahtarınız için `app/build.gradle.kts` içindeki `release { signingConfig = ... }` satırını kendi
-`signingConfigs` tanımınızla değiştirin.
+Kendi imza anahtarınız için `app/build.gradle.kts` içindeki `signingConfigs` bloğunu kendi anahtarınızla değiştirin.
 
 ### İlk açılış
 1. Karşılama ekranında adınızı girin ve yedekleme uyarısını onaylayın (Android 13+ bildirim izni istenir).
@@ -47,6 +50,20 @@ Kendi imza anahtarınız için `app/build.gradle.kts` içindeki `release { signi
 6. Denemek için **Ayarlar > Demo verilerini yükle** (yalnızca boş uygulamada; demo modu varsayılan olarak kapalıdır).
 
 ---
+
+### Alt menü
+Varsayılan sekmeler: **Ana Sayfa · İşlemler · Hesaplar · Kartlar · Menü**. Ana Sayfa ve Menü sabittir; aradaki 3 sekme
+**Ayarlar > Görünüm > Alt menü sekmeleri** bölümünden İşlemler, Hesaplar, Kartlar, Takvim, Raporlar, Borçlar, Alacaklar,
+Bütçe, Birikim, Düzenli ödemeler veya Hatırlatıcılar ile değiştirilebilir. Tüm modüllere Menü'den de ulaşılır.
+
+### İşlem geçmişi
+Listede gelir, gider, transfer, kart harcama/iade/ödemeleri, **hesap açılış bakiyeleri**, yeni borç/alacak kayıtları,
+borç ödemeleri, tahsilatlar ve birikim hareketleri birlikte görünür; ay, tür, kategori ve metne göre filtrelenebilir.
+Açılış bakiyeleri, transferler, kart/borç ödemeleri ve birikimler gelir/gider toplamına katılmaz.
+
+### Kredi kartı ödemesi
+Ödeme ekranında **istenen herhangi bir tutar** yazılabilir. "Dönem borcu", "Asgari" ve "Tüm borç" çipleri yalnızca tutar
+alanını dolduran kısayollardır. Borçtan fazla ödenirse fark karta alacak bakiyesi olarak kalır.
 
 ## 2. Mimari
 
@@ -188,7 +205,7 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 
 ## 7. Test sonuçları
 
-`./gradlew testDebugUnitTest` — **74 test, 74 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
+`./gradlew testDebugUnitTest` — **82 test, 82 başarılı, 0 hata** (bu depoda çalıştırılan son koşu).
 
 | Test sınıfı | Test | Kapsam |
 |---|---|---|
@@ -199,8 +216,10 @@ Kategori harcaması = giderler + kart harcamaları − kart iadeleri (ay içinde
 | BudgetSavingsTest | 4 | Bütçe seviyeleri ve durumları, birikim ilerlemesi, çekim sınırı |
 | ReminderAndRecurringTest | 12 | Alarm zamanı, çift bildirim engeli, tamamlanan tekrar, tekrarlayan ödeme tarihleri ve bitiş |
 | SecurityTest | 5 | PIN hash, AES-GCM, şifreli/şifresiz yedek kodlama, geçersiz dosya |
+| LedgerTest | 4 | İşlem listesinde açılış bakiyeleri, borç/alacak ve birikim kayıtları; alt menü sekme ayarları |
+| CardPaymentDialogTest | 3 | Kart ödemesinde serbest tutar, asgari kısayolu, boş tutar engeli |
 | RepositoryIntegrationTest | 14 | Gerçek Room SQL'i ile: transfer, kart ödemesi çift sayımı, kısmi ödeme/tahsilat, FK kısıtları, düzenli ödeme, hatırlatıcı geçmişi, yedek/geri yükleme |
-| ScreenRenderTest | 14 | 14 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
+| ScreenRenderTest | 15 | 15 ekranın demo verisiyle hatasız çizilmesi (ve ekran görüntüleri) |
 
 Kısıtlı ağlarda Robolectric'in Android jar'larını farklı bir Maven aynasından indirmesi için:
 `./gradlew testDebugUnitTest -ProbolectricRepoUrl=https://maven-central.storage-download.googleapis.com/maven2`

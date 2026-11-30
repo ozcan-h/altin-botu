@@ -30,6 +30,10 @@ data class AppSettings(
     val backupWarningDismissedAt: Long? = null,
     val onboardingDone: Boolean = false,
     val demoMode: Boolean = false,
+    /** Alt menüdeki seçilebilir sekmeler (virgülle ayrılmış TabOption adları). */
+    val bottomTabs: String? = null,
+    /** Ana sayfa / kilit ekranı için kullanıcının seçtiği görselin sürümü (yoksa null). */
+    val headerImageVersion: Long? = null,
 ) {
     val pinEnabled: Boolean get() = pinHash != null && pinSalt != null
 }
@@ -49,6 +53,8 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
         val BACKUP_WARNING_DISMISSED = longPreferencesKey("backup_warning_dismissed")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val DEMO = booleanPreferencesKey("demo_mode")
+        val BOTTOM_TABS = stringPreferencesKey("bottom_tabs")
+        val HEADER_IMAGE = longPreferencesKey("header_image_version")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -67,6 +73,8 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
         backupWarningDismissedAt = this[Keys.BACKUP_WARNING_DISMISSED],
         onboardingDone = this[Keys.ONBOARDING] ?: false,
         demoMode = this[Keys.DEMO] ?: false,
+        bottomTabs = this[Keys.BOTTOM_TABS],
+        headerImageVersion = this[Keys.HEADER_IMAGE],
     )
 
     suspend fun setUserName(name: String) = context.dataStore.edit { it[Keys.USER_NAME] = name.trim().ifBlank { "Honey" } }
@@ -83,4 +91,6 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
     suspend fun dismissBackupWarning(ts: Long) = context.dataStore.edit { it[Keys.BACKUP_WARNING_DISMISSED] = ts }
     suspend fun setOnboardingDone() = context.dataStore.edit { it[Keys.ONBOARDING] = true }
     suspend fun setDemoMode(enabled: Boolean) = context.dataStore.edit { it[Keys.DEMO] = enabled }
+    suspend fun setBottomTabs(csv: String) = context.dataStore.edit { it[Keys.BOTTOM_TABS] = csv }
+    suspend fun setHeaderImageVersion(v: Long?) = context.dataStore.edit { if (v == null) it.remove(Keys.HEADER_IMAGE) else it[Keys.HEADER_IMAGE] = v }
 }

@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -80,17 +83,23 @@ class ScreenRenderTest {
 
     private fun financeVm() = FinanceViewModel(snapshots, repo)
 
-    private fun render(name: String, content: @Composable () -> Unit) {
+    private fun render(name: String, waitForData: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             HoneyDayTheme {
                 CompositionLocalProvider(LocalSnackbar provides SnackbarHostState()) { content() }
             }
         }
-        compose.waitUntil(10_000) { snapshots.snapshot.value.loaded }
+        if (waitForData) compose.waitUntil(10_000) { snapshots.snapshot.value.loaded }
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
+        saveShot(name)
+    }
+
+    private fun saveShot(name: String, dialog: Boolean = false) {
+        compose.mainClock.advanceTimeBy(1_000)
+        if (compose.mainClock.autoAdvance) compose.waitForIdle()
         val dir = System.getProperty("honeyday.screenshotDir") ?: return
-        val view = compose.activity.window.decorView
+        val view = if (dialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()!!.window!!.decorView else compose.activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(android.graphics.Canvas(bmp)) }
         File(dir).mkdirs()
@@ -112,5 +121,17 @@ class ScreenRenderTest {
     @Test fun recurring() = render("11_duzenli_odemeler") { RecurringScreen(rememberNavController(), financeVm()) }
     @Test fun reminderForm() = render("12_hatirlatici") { ReminderEditScreen(rememberNavController(), 0, -1, financeVm()) }
     @Test fun accounts() = render("13_hesaplar") { AccountsScreen(rememberNavController(), financeVm()) }
+    @Test fun settings() = render("16_ayarlar", waitForData = false) {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = UserPreferences(ctx)
+        com.honeyday.app.ui.screens.settings.SettingsScreen(
+            rememberNavController(),
+            com.honeyday.app.ui.screens.settings.SettingsViewModel(
+                prefs, com.honeyday.app.backup.BackupManager(ctx, db, FakeScheduler()), DemoDataSeeder(repo), snapshots,
+                com.honeyday.app.notifications.AlarmReminderScheduler(ctx) { db }, com.honeyday.app.security.LockManager(prefs),
+            ),
+        )
+    }
+
     @Test fun more() = render("14_menu") { MoreScreen(rememberNavController(), financeVm()) }
 }

@@ -1,0 +1,16 @@
+<!-- Özgün çizim: mavi balon ve arı -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="160dp"
+    android:viewportWidth="120" android:viewportHeight="160">
+    <path android:strokeColor="#8C7A66" android:strokeWidth="1.5" android:strokeLineCap="round"
+        android:pathData="M60,96 C56,110 66,120 58,134 C52,144 62,150 60,158"/>
+    <path android:fillColor="#7FB3D5" android:pathData="M60,8 C86,8 102,28 102,52 C102,76 80,94 60,96 C40,94 18,76 18,52 C18,28 34,8 60,8 Z"/>
+    <path android:fillColor="#5E95BC" android:pathData="M56,96 L64,96 L62,102 L58,102 Z"/>
+    <path android:fillColor="#88FFFFFF" android:pathData="M38,30 C42,22 50,18 56,18 C52,22 46,28 42,38 C40,40 36,36 38,30 Z"/>
+    <group android:translateX="80" android:translateY="96">
+        <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="1" android:pathData="M12,10 C8,2 2,4 4,10 C5,13 9,13 12,12 Z"/>
+        <path android:fillColor="#CCFFFFFF" android:strokeColor="#B88A5A" android:strokeWidth="1" android:pathData="M16,10 C20,2 27,4 25,10 C24,13 20,13 16,12 Z"/>
+        <path android:fillColor="#F3D58A" android:strokeColor="#594735" android:strokeWidth="1.2" android:pathData="M4,17 C4,12 10,10 15,10 C22,10 27,13 27,17 C27,21 22,24 15,24 C10,24 4,22 4,17 Z"/>
+        <path android:fillColor="#594735" android:pathData="M13,10.5 L16,10.5 L16,23.5 L13,23.5 Z M19,11 L21.5,11.8 L21.5,22.2 L19,23 Z"/>
+    </group>
+</vector>
